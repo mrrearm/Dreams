@@ -128,11 +128,13 @@ jobs:
                           if (ime.bottom > 0 && getBridge() != null && getBridge().getWebView() != null) {
                               WebView webView = getBridge().getWebView();
                               webView.postDelayed(() -> webView.evaluateJavascript(
-                                  "if (document.activeElement && typeof document.activeElement.scrollIntoView === 'function') {" +
-                                  "  document.activeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });" +
+                                  "var el = document.activeElement;" +
+                                  "if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')) {" +
+                                  "  var r = el.getBoundingClientRect();" +
+                                  "  window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 96), behavior: 'smooth' });" +
                                   "}",
                                   null
-                              ), 90);
+                              ), 120);
                           }
 
                           return WindowInsetsCompat.CONSUMED;

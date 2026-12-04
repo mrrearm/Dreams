@@ -39,8 +39,10 @@ export const DreamComposer: React.FC<DreamComposerProps> = ({
     const el = textareaRef.current;
     if (!el) return;
     window.setTimeout(() => {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 180);
+      const rect = el.getBoundingClientRect();
+      const targetTop = Math.max(0, window.scrollY + rect.top - 96);
+      window.scrollTo({ top: targetTop, behavior: 'smooth' });
+    }, 200);
   };
 
   useEffect(() => {
@@ -48,7 +50,7 @@ export const DreamComposer: React.FC<DreamComposerProps> = ({
     if (!vv) return;
     const handleViewportResize = () => {
       if (document.activeElement === textareaRef.current) {
-        textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        keepTextareaVisible();
       }
     };
     vv.addEventListener('resize', handleViewportResize);
@@ -77,7 +79,7 @@ export const DreamComposer: React.FC<DreamComposerProps> = ({
         {/* Composer Container */}
         <div
           ref={composerBoxRef}
-          className="bg-[#111521] border border-[#F2EFE9]/10 rounded-2xl p-4 sm:p-6 space-y-4 sm:space-y-5 scroll-mt-20"
+          className="bg-[#111521] border border-[#F2EFE9]/10 rounded-2xl p-4 sm:p-6 space-y-4 sm:space-y-5 scroll-mt-28"
         >
           <div className="space-y-2">
             <label htmlFor="dream-textarea" className="sr-only">
@@ -97,7 +99,7 @@ export const DreamComposer: React.FC<DreamComposerProps> = ({
               }}
               placeholder="Ero in una foresta di specchi, e la mia ombra danzava..."
               rows={5}
-              className="w-full bg-transparent text-base sm:text-lg text-[#F2EFE9] placeholder:text-[#667089] leading-relaxed resize-y focus:outline-none min-h-[120px] max-h-[38vh] sm:min-h-[168px] sm:max-h-none overflow-y-auto scroll-mt-20"
+              className="w-full bg-transparent pt-2 pb-3 text-base sm:text-lg text-[#F2EFE9] placeholder:text-[#667089] leading-relaxed resize-y focus:outline-none min-h-[115px] max-h-[34vh] sm:min-h-[168px] sm:max-h-none overflow-y-auto scroll-mt-28"
             />
           </div>
 

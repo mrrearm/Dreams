@@ -337,8 +337,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#090B12] text-[#F2EFE9] flex flex-col">
-      {/* Top Bar Contract: Exactly 3 zones separated by gap-8 + safe-area-inset-top */}
-      <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[#090B12]/95 backdrop-blur-md border-b border-[#F2EFE9]/10 no-print">
+      {/* Top Bar Contract: Exactly 3 zones separated by gap-8 + safe-area-inset-top (non-sticky on mobile so keyboard typing is never covered) */}
+      <header className="relative md:sticky md:top-0 z-30 pt-[env(safe-area-inset-top)] bg-[#090B12]/95 backdrop-blur-md border-b border-[#F2EFE9]/10 no-print">
         <div className="max-w-6xl mx-auto h-14 md:h-16 px-4 sm:px-6 flex items-center justify-between gap-8">
           {/* Zone 1: Single text element wordmark */}
           <button
