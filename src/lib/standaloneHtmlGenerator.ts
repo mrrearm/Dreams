@@ -44,7 +44,9 @@ jobs:
       - name: Install project dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Build web bundle
+      - name: Build web bundle for Android APK
+        env:
+          VITE_STANDALONE_APK: 'true'
         run: npm run build
 
       - name: Install Capacitor CLI & Android platform
@@ -56,6 +58,60 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Configure Android Safe-Area Insets & Dark System Bars
+        run: |
+          mkdir -p android/app/src/main/java/com/rayd/dreams
+          cat << 'EOF' > android/app/src/main/java/com/rayd/dreams/MainActivity.java
+          package com.rayd.dreams;
+
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.view.Window;
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  int nightBg = Color.parseColor("#090B12");
+                  Window window = getWindow();
+                  window.getDecorView().setBackgroundColor(nightBg);
+                  window.setStatusBarColor(nightBg);
+                  window.setNavigationBarColor(nightBg);
+                  WindowCompat.setDecorFitsSystemWindows(window, false);
+
+                  WindowInsetsControllerCompat controller =
+                      WindowCompat.getInsetsController(window, window.getDecorView());
+                  if (controller != null) {
+                      controller.setAppearanceLightStatusBars(false);
+                      controller.setAppearanceLightNavigationBars(false);
+                  }
+
+                  View contentView = findViewById(android.R.id.content);
+                  if (contentView != null) {
+                      contentView.setBackgroundColor(nightBg);
+                      ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, windowInsets) -> {
+                          Insets bars = windowInsets.getInsets(
+                              WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                          );
+                          Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+                          int bottomInset = Math.max(bars.bottom, ime.bottom);
+                          v.setPadding(bars.left, bars.top, bars.right, bottomInset);
+                          return WindowInsetsCompat.CONSUMED;
+                      });
+                      ViewCompat.requestApplyInsets(contentView);
+                  }
+              }
+          }
+          EOF
 
       - name: Apply App Icon to Android mipmap resources
         run: |
@@ -100,6 +156,8 @@ jobs:
           make_latest: true
 
       - name: Assemble GitHub Pages presentation site with APK & HTML
+        env:
+          VITE_STANDALONE_APK: 'true'
         run: |
           mkdir -p _site/app _site/assets
           cp docs/index.html _site/index.html

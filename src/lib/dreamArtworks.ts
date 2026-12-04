@@ -1,33 +1,36 @@
 import type { VisualMotif } from '../types/dream';
+import heroObservatoryImg from '../assets/images/hero_moonlit_observatory_1796401759172.jpg';
+import oceanPlateImg from '../assets/images/dream_plate_ocean_1796401759185.jpg';
+import forestPlateImg from '../assets/images/dream_plate_forest_1796401761689.jpg';
 
-export const HERO_ARTWORK = '/src/assets/images/hero_moonlit_observatory_1796401759172.jpg';
+export const HERO_ARTWORK = heroObservatoryImg;
 
 export const DREAM_ARTWORK_PLATES: Record<
   VisualMotif,
   { src: string; caption: string; accent: string }
 > = {
   observatory: {
-    src: '/src/assets/images/hero_moonlit_observatory_1796401759172.jpg',
+    src: heroObservatoryImg,
     caption: 'Tavola I — La Soglia dell’Osservatorio Lunare',
     accent: '#D4AF6A',
   },
   ocean: {
-    src: '/src/assets/images/dream_plate_ocean_1796401759185.jpg',
+    src: oceanPlateImg,
     caption: 'Tavola II — Specchio d’Acqua ed Eclissi',
     accent: '#C98A63',
   },
   forest: {
-    src: '/src/assets/images/dream_plate_forest_1796401761689.jpg',
+    src: forestPlateImg,
     caption: 'Tavola III — La Lanterna nel Bosco Notturno',
     accent: '#D4AF6A',
   },
   eclipse: {
-    src: '/src/assets/images/dream_plate_ocean_1796401759185.jpg',
+    src: oceanPlateImg,
     caption: 'Tavola IV — L’Eclissi dell’Inconscio',
     accent: '#C98A63',
   },
   labyrinth: {
-    src: '/src/assets/images/dream_plate_forest_1796401761689.jpg',
+    src: forestPlateImg,
     caption: 'Tavola V — Il Passaggio delle Ombre',
     accent: '#B6A8D9',
   },

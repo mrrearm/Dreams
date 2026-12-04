@@ -22,6 +22,7 @@ import {
   exportDreamToPdf,
   exportJournalToPdf,
 } from './lib/dreamExports';
+import { interpretDreamLocally } from './lib/localDreamInterpreter';
 import { useOnlineStatus } from './hooks/usePWAInstall';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { DreamComposer } from './components/DreamComposer';
@@ -118,6 +119,35 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const isStandaloneRuntime = () => {
+    const win = window as unknown as {
+      Capacitor?: { isNativePlatform?: () => boolean };
+    };
+    return (
+      import.meta.env.VITE_STANDALONE_APK === 'true' ||
+      Boolean(win.Capacitor?.isNativePlatform?.()) ||
+      window.location.protocol === 'capacitor:' ||
+      window.location.protocol === 'file:' ||
+      window.location.hostname.endsWith('.github.io')
+    );
+  };
+
+  const applyInterpretationResult = (data: DreamInterpretationResult, trimmed: string) => {
+    const entry: DreamEntry = {
+      ...data,
+      id: `dream-${Date.now()}`,
+      dreamText: trimmed,
+      mood: mood || undefined,
+      lucid,
+      createdAt: new Date().toISOString(),
+    };
+    setCurrentResult(entry);
+    notify('Il tuo sogno è stato interpretato.');
+    setTimeout(() => {
+      resultAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+  };
+
   const handleInterpret = async () => {
     const trimmed = dreamText.trim();
     if (trimmed.length < 5) {
@@ -129,6 +159,15 @@ export default function App() {
     setIsInterpreting(true);
 
     try {
+      // Inside compiled Android APK / static GitHub Pages builds there is no Express API server:
+      // run the built-in Italian Jungian interpretation engine directly on-device.
+      if (isStandaloneRuntime() || !navigator.onLine) {
+        await new Promise((resolve) => window.setTimeout(resolve, 320));
+        const localResult = interpretDreamLocally(trimmed, mood || undefined, lucid);
+        applyInterpretationResult(localResult, trimmed);
+        return;
+      }
+
       const response = await fetch('/api/dreams/interpret', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -147,24 +186,18 @@ export default function App() {
         data = null;
       }
 
+      // If hosted statically without an API backend (404/405 with non-JSON response), use on-device engine.
+      if ((response.status === 404 || response.status === 405) && !data) {
+        const localResult = interpretDreamLocally(trimmed, mood || undefined, lucid);
+        applyInterpretationResult(localResult, trimmed);
+        return;
+      }
+
       if (!response.ok || !data || !data.jungianReading) {
         throw new Error(data?.error || 'Errore durante l’interpretazione del sogno. Riprova tra un istante.');
       }
 
-      const entry: DreamEntry = {
-        ...data,
-        id: `dream-${Date.now()}`,
-        dreamText: trimmed,
-        mood: mood || undefined,
-        lucid,
-        createdAt: new Date().toISOString(),
-      };
-
-      setCurrentResult(entry);
-      notify('Il tuo sogno è stato interpretato.');
-      setTimeout(() => {
-        resultAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 120);
+      applyInterpretationResult(data, trimmed);
     } catch (err: unknown) {
       const msg =
         err instanceof Error
@@ -299,9 +332,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#090B12] text-[#F2EFE9] flex flex-col">
-      {/* Top Bar Contract: Exactly 3 zones separated by gap-8 */}
-      <header className="sticky top-0 z-30 h-14 md:h-16 bg-[#090B12]/90 backdrop-blur-md border-b border-[#F2EFE9]/10 no-print">
-        <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
+      {/* Top Bar Contract: Exactly 3 zones separated by gap-8 + safe-area-inset-top */}
+      <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[#090B12]/95 backdrop-blur-md border-b border-[#F2EFE9]/10 no-print">
+        <div className="max-w-6xl mx-auto h-14 md:h-16 px-4 sm:px-6 flex items-center justify-between gap-8">
           {/* Zone 1: Single text element wordmark */}
           <button
             type="button"
@@ -343,7 +376,7 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-24 md:pb-16">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-16">
         {view === 'interpret' && (
           <div className="space-y-12">
             <DreamComposer
@@ -475,12 +508,12 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Mobile Fixed Bottom Tab Bar (Thumb-Zone Navigation, <= 15% viewport height with top bar) */}
+      {/* Mobile Fixed Bottom Tab Bar with safe-area-inset-bottom */}
       <nav
         aria-label="Navigazione mobile"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#090B12]/95 backdrop-blur-md border-t border-[#F2EFE9]/10 no-print"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 pb-[env(safe-area-inset-bottom)] bg-[#090B12]/95 backdrop-blur-md border-t border-[#F2EFE9]/10 no-print"
       >
-        <div className="grid grid-cols-4 h-full">
+        <div className="grid grid-cols-4 h-16">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = view === item.id;
@@ -505,7 +538,7 @@ export default function App() {
       {!isOnline && (
         <div
           role="status"
-          className="fixed bottom-20 md:bottom-5 left-4 z-50 flex items-center gap-2 rounded-lg bg-[#2B2112] border border-[#D4AF6A]/45 px-3.5 py-2 text-xs font-medium text-[#F2EFE9] shadow-lg"
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-5 left-4 z-50 flex items-center gap-2 rounded-lg bg-[#2B2112] border border-[#D4AF6A]/45 px-3.5 py-2 text-xs font-medium text-[#F2EFE9] shadow-lg"
         >
           <WifiOff className="w-4 h-4 text-[#D4AF6A] shrink-0" />
           <span>Modalità offline — Diario locale attivo</span>
@@ -527,7 +560,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 rounded-lg bg-[#171C2B] border border-[#D4AF6A]/50 px-4 py-3 text-sm text-[#F2EFE9] shadow-xl"
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 sm:right-6 z-50 rounded-lg bg-[#171C2B] border border-[#D4AF6A]/50 px-4 py-3 text-sm text-[#F2EFE9] shadow-xl"
         >
           {toast}
         </div>
