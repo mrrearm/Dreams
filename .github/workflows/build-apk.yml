@@ -32,8 +32,14 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept preinstalled Android SDK licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          fi
 
       - name: Install project dependencies
         run: npm install
@@ -68,29 +74,35 @@ jobs:
       - name: Copy compiled APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Dreams-by-Ray-D.apk
 
-      - name: Upload APK Artifact
+      - name: Upload APK & HTML Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Dreams-by-Ray-D-APK
-          path: Dreams-by-Ray-D.apk
+          name: Dreams-by-Ray-D-Release
+          path: |
+            Dreams-by-Ray-D.apk
+            Dreams-by-Ray-D.html
           retention-days: 90
 
-      - name: Publish GitHub Release with direct APK download
+      - name: Publish GitHub Release with direct APK & HTML downloads
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Dreams by Ray D v1.0.${{ github.run_number }}
           body: |
             Build automatica di **Dreams by Ray D — Il Linguaggio dei Sogni**.
-            Scarica `Dreams-by-Ray-D.apk` qui sotto per installare l'app su Android.
-          files: Dreams-by-Ray-D.apk
+            - **Android**: scarica `Dreams-by-Ray-D.apk`
+            - **HTML Offline**: scarica `Dreams-by-Ray-D.html`
+          files: |
+            Dreams-by-Ray-D.apk
+            Dreams-by-Ray-D.html
           make_latest: true
 
-      - name: Assemble GitHub Pages presentation site with APK
+      - name: Assemble GitHub Pages presentation site with APK & HTML
         run: |
           mkdir -p _site/app _site/assets
           cp docs/index.html _site/index.html
           cp Dreams-by-Ray-D.apk _site/Dreams-by-Ray-D.apk
+          cp Dreams-by-Ray-D.html _site/Dreams-by-Ray-D.html
           cp public/pwa-512x512.png _site/assets/app-icon.png
           cp src/assets/images/hero_moonlit_observatory_*.jpg _site/assets/hero.jpg 2>/dev/null || true
           cp src/assets/images/dream_plate_ocean_*.jpg _site/assets/plate-ocean.jpg 2>/dev/null || true
