@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dreams by Ray D — Il Linguaggio dei Sogni | Scarica APK Android</title>
+  <meta name="description" content="Dreams by Ray D: interpreta i tuoi sogni in chiave junghiana, custodisci il diario onirico, esplora la mappa dei simboli e scarica l'app Android APK." />
+  <meta property="og:title" content="Dreams by Ray D — Il Linguaggio dei Sogni" />
+  <meta property="og:description" content="Interpretazione junghiana dei sogni, diario personale, mappa dei simboli, esportazione PDF/JPG e download Android APK." />
+  <meta name="theme-color" content="#090B12" />
+  <link rel="icon" type="image/png" href="./assets/app-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090B12;
+      --surface: #111521;
+      --surface-2: #171C2B;
+      --ink: #F2EFE9;
+      --muted: #9BA3B8;
+      --gold: #D4AF6A;
+      --gold-hover: #E1C286;
+      --border: rgba(242, 239, 233, 0.10);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--bg); color: var(--ink); }
+    body {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; margin: 0; text-wrap: balance; }
+    .mono { font-family: "IBM Plex Mono", monospace; font-variant-numeric: tabular-nums; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* Top Bar Contract: 3 zones */
+    header {
+      position: sticky; top: 0; z-index: 30;
+      height: 64px;
+      background: rgba(9, 11, 18, 0.90);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      height: 100%;
+      display: flex; align-items: center; justify-content: space-between; gap: 32px;
+    }
+    .brand { font-family: "Cormorant Garamond", Georgia, serif; font-size: 24px; font-weight: 600; white-space: nowrap; }
+    .nav-links { display: flex; align-items: center; gap: 28px; font-size: 14px; color: var(--muted); }
+    .nav-links a { padding: 4px 0; border-bottom: 1px solid transparent; transition: 160ms; white-space: nowrap; }
+    .nav-links a:hover { color: var(--ink); border-bottom-color: var(--gold); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      min-height: 44px; padding: 10px 22px; border-radius: 8px;
+      font-size: 14px; font-weight: 600; transition: 160ms; white-space: nowrap; cursor: pointer;
+    }
+    .btn-primary { background: var(--gold); color: #090B12; border: 1px solid var(--gold); }
+    .btn-primary:hover { background: var(--gold-hover); }
+    .btn-outline { background: transparent; color: var(--ink); border: 1px solid rgba(242, 239, 233, 0.18); }
+    .btn-outline:hover { background: rgba(242, 239, 233, 0.08); }
+
+    /* Hero */
+    .hero { padding: 64px 0 72px; }
+    .hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 44px; align-items: stretch; }
+    .kicker { font-size: 13px; color: var(--muted); }
+    .kicker span { color: var(--gold); }
+    .hero h1 { font-size: clamp(2.6rem, 4.6vw, 4.2rem); line-height: 1.05; margin-top: 14px; }
+    .hero h1 em { color: var(--gold); font-style: italic; }
+    .hero-desc { color: #B2BACB; font-size: 17px; max-width: 54ch; margin-top: 18px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .hero-meta { margin-top: 22px; font-size: 13px; color: var(--muted); }
+
+    .hero-frame {
+      position: relative; border-radius: 18px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface); min-height: 380px;
+    }
+    .hero-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .hero-scrim {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(9, 11, 18, 0.92), rgba(9, 11, 18, 0.25) 55%, transparent);
+    }
+    .hero-caption { position: absolute; left: 24px; right: 24px; bottom: 24px; }
+    .hero-caption p { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 22px; line-height: 1.3; margin: 0; }
+    .hero-caption small { display: block; margin-top: 8px; color: #B8BFCE; font-family: "IBM Plex Mono", monospace; font-size: 12px; }
+
+    /* Sections */
+    section.block { padding: 64px 0; border-top: 1px solid var(--border); }
+    .section-head { max-width: 660px; margin-bottom: 36px; }
+    .section-head h2 { font-size: clamp(2rem, 3.2vw, 3rem); margin-top: 8px; }
+    .section-head p { color: var(--muted); margin-top: 10px; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 28px;
+    }
+    .card h3 { font-size: 26px; margin-top: 10px; }
+    .card p { color: #B2BACB; font-size: 15px; margin: 10px 0 0; }
+
+    .plate-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden;
+    }
+    .plate-card img { width: 100%; height: 240px; object-fit: cover; display: block; }
+    .plate-card .body { padding: 22px 24px; }
+
+    .steps { list-style: none; padding: 0; margin: 28px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .steps li { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
+    .steps strong { display: block; font-size: 16px; margin-top: 6px; color: var(--ink); }
+    .steps p { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 32px 0;
+      font-size: 13px; color: var(--muted);
+    }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+
+    @media (max-width: 860px) {
+      .nav-links { display: none; }
+      .hero-grid, .grid-3, .grid-2, .steps { grid-template-columns: 1fr; }
+      .hero { padding: 36px 0 48px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <a href="#top" class="brand">Dreams by Ray D</a>
+      <nav class="nav-links" aria-label="Navigazione principale">
+        <a href="#funzioni">Caratteristiche</a>
+        <a href="#tavole">Esperienza</a>
+        <a href="#download">Scarica APK</a>
+        <a href="./app/">Web App</a>
+      </nav>
+      <a href="./Dreams-by-Ray-D.apk" download="Dreams-by-Ray-D.apk" class="btn btn-primary">Scarica APK</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div style="display:flex;flex-direction:column;justify-content:center;">
+          <div class="kicker">Il Linguaggio dei Sogni &middot; <span>Edizione Android &amp; Web</span></div>
+          <h1>Cosa ti ha sussurrato <em>l’inconscio</em> stanotte?</h1>
+          <p class="hero-desc">
+            <strong>Dreams by Ray D</strong> è lo spazio notturno per trascrivere i tuoi sogni, ricevere una lettura simbolica di orientamento junghiano, scoprire le ricorrenze del tuo diario ed esportare ogni interpretazione in PDF o JPG.
+          </p>
+          <div class="hero-actions">
+            <a href="./Dreams-by-Ray-D.apk" download="Dreams-by-Ray-D.apk" class="btn btn-primary">
+              Scarica Dreams-by-Ray-D.apk
+            </a>
+            <a href="./app/" class="btn btn-outline">
+              Apri Versione Web
+            </a>
+          </div>
+          <div class="hero-meta mono">
+            Android 8.0+ &middot; Formato .APK nativo &middot; Diario locale privato &middot; Esportazione PDF &amp; JPG
+          </div>
+        </div>
+
+        <figure class="hero-frame" style="margin:0;">
+          <img src="./assets/hero.jpg" alt="Soglia dell'osservatorio notturno — Dreams by Ray D" onerror="this.style.display='none'" />
+          <div class="hero-scrim" aria-hidden="true"></div>
+          <figcaption class="hero-caption">
+            <p>“Il sogno è una piccola porta nascosta nei recessi più intimi e segreti dell’anima.”</p>
+            <small>Carl Gustav Jung · Psicologia Analitica</small>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="funzioni" class="block">
+      <div class="container">
+        <div class="section-head">
+          <div class="kicker mono"><span>01 · ARCHITETTURA ONIRICA</span></div>
+          <h2>Un laboratorio personale per dialogare con i tuoi sogni</h2>
+          <p>Ogni funzione è pensata per accompagnare il risveglio con sobrietà, chiarezza tipografica e rispetto assoluto della tua privacy.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="kicker mono"><span>Lettura archetipica</span></div>
+            <h3>Interprete Junghiano</h3>
+            <p>Scrivi il tuo sogno nel riquadro e ottieni titolo evocativo, archetipo dominante, sintesi onirica, lettura approfondita, simboli chiave e una domanda per la riflessione.</p>
+          </article>
+
+          <article class="card">
+            <div class="kicker mono"><span>Memoria nel tempo</span></div>
+            <h3>Diario &amp; Mappa Simboli</h3>
+            <p>Custodisci ogni sogno sul tuo dispositivo, osserva le statistiche (parole osservate, media, simbolo guida), filtra per temi ricorrenti ed esegui backup JSON in qualsiasi momento.</p>
+          </article>
+
+          <article class="card">
+            <div class="kicker mono"><span>Archivio portatile</span></div>
+            <h3>Schede PDF &amp; JPG</h3>
+            <p>Scarica ciascuna interpretazione come documento PDF impaginato o come tavola grafica JPG pronta da conservare o condividere tramite link diretto.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="tavole" class="block">
+      <div class="container">
+        <div class="section-head">
+          <div class="kicker mono"><span>02 · ATMOSFERA EDITORIALE</span></div>
+          <h2>Pensata per la quiete della sera e del risveglio</h2>
+        </div>
+
+        <div class="grid-2">
+          <article class="plate-card">
+            <img src="./assets/plate-ocean.jpg" alt="Tavola onirica Specchio d'Acqua ed Eclissi" onerror="this.style.display='none'" />
+            <div class="body">
+              <div class="kicker mono">Tavola II · L'Inconscio Collettivo</div>
+              <h3>Chiarezza notturna senza distrazioni</h3>
+              <p>Contrasto studiato per la lettura a bassa luminosità, tipografia serif editoriale e navigazione a una mano ottimizzata per smartphone Android.</p>
+            </div>
+          </article>
+
+          <article class="plate-card">
+            <img src="./assets/plate-forest.jpg" alt="Tavola onirica La Lanterna nel Bosco" onerror="this.style.display='none'" />
+            <div class="body">
+              <div class="kicker mono">Tavola III · La Soglia</div>
+              <h3>I tuoi sogni restano tuoi</h3>
+              <p>Nessuna registrazione obbligatoria: il diario vive nella memoria locale del dispositivo, con esportazione integrale in PDF e ripristino JSON.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" class="block">
+      <div class="container">
+        <div class="section-head">
+          <div class="kicker mono"><span>03 · INSTALLAZIONE ANDROID</span></div>
+          <h2>Scarica Dreams by Ray D su Android</h2>
+          <p>L’APK viene compilato automaticamente tramite GitHub Actions + Capacitor a partire dal codice sorgente del repository.</p>
+        </div>
+
+        <div class="card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;">
+          <div>
+            <div class="kicker mono"><span>Pacchetto Android (.apk)</span></div>
+            <h3 style="font-size:32px;margin-top:6px;">Dreams-by-Ray-D.apk</h3>
+            <p style="margin-top:6px;">File binario Android pronto per l’installazione diretta su smartphone e tablet.</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;">
+            <a href="./Dreams-by-Ray-D.apk" download="Dreams-by-Ray-D.apk" class="btn btn-primary">
+              Scarica APK Android
+            </a>
+            <a href="./app/" class="btn btn-outline">
+              Avvia nel Browser
+            </a>
+          </div>
+        </div>
+
+        <ol class="steps">
+          <li>
+            <div class="kicker mono"><span>Passaggio 01</span></div>
+            <strong>Scarica il file .APK</strong>
+            <p>Tocca “Scarica APK Android” da questo sito sul tuo telefono per salvare <code class="mono">Dreams-by-Ray-D.apk</code>.</p>
+          </li>
+          <li>
+            <div class="kicker mono"><span>Passaggio 02</span></div>
+            <strong>Consenti l’installazione</strong>
+            <p>Apri il file scaricato e, se richiesto da Android, abilita l’installazione di app da questa origine.</p>
+          </li>
+          <li>
+            <div class="kicker mono"><span>Passaggio 03</span></div>
+            <strong>Inizia il tuo Diario</strong>
+            <p>Apri Dreams by Ray D dalla schermata Home, scrivi il tuo primo sogno e scarica le tue schede in PDF o JPG.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>© 2026 Dreams by Ray D — Il Linguaggio dei Sogni</span>
+      <span>Pubblicato con GitHub Pages · Build Android APK via GitHub Actions</span>
+    </div>
+  </footer>
+</body>
+</html>

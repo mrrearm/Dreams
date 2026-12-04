@@ -1,0 +1,6 @@
+{
+  "name": "Dreams by Ray D",
+  "description": "Interpreta i tuoi sogni con un'esperienza junghiana evocativa e personale, diario onirico, mappa dei simboli, esportazione HTML e build Android APK.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
