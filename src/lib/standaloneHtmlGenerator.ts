@@ -42,13 +42,13 @@ jobs:
           fi
 
       - name: Install project dependencies
-        run: npm install
+        run: npm install --legacy-peer-deps
 
       - name: Build web bundle
         run: npm run build
 
       - name: Install Capacitor CLI & Android platform
-        run: npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+        run: npm install --no-save --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android
 
       - name: Initialize & Sync Android project
         run: |
@@ -61,8 +61,10 @@ jobs:
         run: |
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
             mkdir -p android/app/src/main/res/\$dir
+            rm -f android/app/src/main/res/\$dir/ic_launcher.webp android/app/src/main/res/\$dir/ic_launcher_round.webp android/app/src/main/res/\$dir/ic_launcher_foreground.webp
             cp public/pwa-512x512.png android/app/src/main/res/\$dir/ic_launcher.png
             cp public/pwa-maskable-512x512.png android/app/src/main/res/\$dir/ic_launcher_round.png
+            cp public/pwa-maskable-512x512.png android/app/src/main/res/\$dir/ic_launcher_foreground.png
           done
 
       - name: Build Android APK with Gradle
