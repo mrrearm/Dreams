@@ -3,16 +3,120 @@ import type { DreamEntry } from '../types/dream';
 import { formatItalianDate } from './dreamStorage';
 import { getDreamPlate } from './dreamArtworks';
 
-export function downloadTextFile(filename: string, content: string, mimeType = 'text/plain;charset=utf-8'): void {
-  const blob = new Blob([content], { type: mimeType });
+interface AndroidFileBridge {
+  saveFile: (base64Data: string, filename: string, mimeType: string) => string;
+}
+
+function getAndroidFileBridge(): AndroidFileBridge | null {
+  const win = window as unknown as { AndroidFileBridge?: AndroidFileBridge };
+  return win.AndroidFileBridge && typeof win.AndroidFileBridge.saveFile === 'function'
+    ? win.AndroidFileBridge
+    : null;
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = String(reader.result || '');
+      const commaIdx = result.indexOf(',');
+      if (commaIdx === -1) {
+        reject(new Error('Impossibile convertire il file in base64.'));
+        return;
+      }
+      resolve(result.slice(commaIdx + 1));
+    };
+    reader.onerror = () => reject(new Error('Errore lettura file.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function canvasToJpegBlob(canvas: HTMLCanvasElement, quality = 0.93): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    if (typeof canvas.toBlob === 'function') {
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            resolve(blob);
+          } else {
+            try {
+              const dataUrl = canvas.toDataURL('image/jpeg', quality);
+              const base64 = dataUrl.split(',')[1] || '';
+              const bin = atob(base64);
+              const bytes = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+              resolve(new Blob([bytes], { type: 'image/jpeg' }));
+            } catch (err) {
+              reject(err);
+            }
+          }
+        },
+        'image/jpeg',
+        quality
+      );
+    } else {
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      const base64 = dataUrl.split(',')[1] || '';
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      resolve(new Blob([bytes], { type: 'image/jpeg' }));
+    }
+  });
+}
+
+export async function saveBlobFile(
+  blob: Blob,
+  filename: string,
+  mimeType: string
+): Promise<'android' | 'share' | 'download'> {
+  // 1. Inside Android Capacitor APK: write directly to MediaStore Downloads via native bridge
+  const androidBridge = getAndroidFileBridge();
+  if (androidBridge) {
+    const base64 = await blobToBase64(blob);
+    const res = androidBridge.saveFile(base64, filename, mimeType);
+    if (res && res.startsWith('OK')) {
+      return 'android';
+    }
+    throw new Error(res || 'Errore salvataggio file su Android.');
+  }
+
+  // 2. If running in a restricted mobile viewer (e.g. file:// or content://) where Web Share files is supported
+  const isRestrictedMobileScheme =
+    window.location.protocol === 'file:' || window.location.protocol === 'content:';
+  if (isRestrictedMobileScheme && typeof navigator.share === 'function' && typeof File === 'function') {
+    try {
+      const file = new File([blob], filename, { type: mimeType });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: filename });
+        return 'share';
+      }
+    } catch {
+      // Fall through to standard Blob download
+    }
+  }
+
+  // 3. Standard browser Blob download with generous revocation window (60s) for mobile browsers
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
+  a.rel = 'noopener';
+  a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return 'download';
+}
+
+export async function downloadTextFile(
+  filename: string,
+  content: string,
+  mimeType = 'text/plain;charset=utf-8'
+): Promise<'android' | 'share' | 'download'> {
+  const blob = new Blob([content], { type: mimeType });
+  return saveBlobFile(blob, filename, mimeType.split(';')[0]);
 }
 
 function slugifyTitle(title: string): string {
@@ -72,14 +176,16 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-export async function exportDreamToJpg(dream: DreamEntry): Promise<void> {
+export async function exportDreamToJpg(dream: DreamEntry): Promise<'android' | 'share' | 'download'> {
   const width = 1200;
   const height = 1680;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) {
+    throw new Error('Contesto grafico non disponibile.');
+  }
 
   ctx.fillStyle = '#090B12';
   ctx.fillRect(0, 0, width, height);
@@ -190,13 +296,8 @@ export async function exportDreamToJpg(dream: DreamEntry): Promise<void> {
   ctx.font = '400 18px "IBM Plex Mono", monospace';
   ctx.fillText('Dreams by Ray D — Archivio Onirico Personale', marginX, height - 76);
 
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.93);
-  const a = document.createElement('a');
-  a.href = dataUrl;
-  a.download = `dreams-by-ray-d-${slugifyTitle(dream.title)}.jpg`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+  const blob = await canvasToJpegBlob(canvas, 0.93);
+  return saveBlobFile(blob, `dreams-by-ray-d-${slugifyTitle(dream.title)}.jpg`, 'image/jpeg');
 }
 
 // Normalize smart punctuation to WinAnsi-safe characters for built-in jsPDF serif/sans fonts
@@ -242,7 +343,6 @@ function renderDreamIntoPdf(doc: jsPDF, dream: DreamEntry, isFirstPage: boolean)
 
   drawHeader();
 
-  // Metadata kicker
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(138, 106, 46);
@@ -253,7 +353,6 @@ function renderDreamIntoPdf(doc: jsPDF, dream: DreamEntry, isFirstPage: boolean)
   );
   y += 9;
 
-  // Title
   doc.setFont('times', 'bold');
   doc.setFontSize(22);
   doc.setTextColor(15, 23, 42);
@@ -261,7 +360,6 @@ function renderDreamIntoPdf(doc: jsPDF, dream: DreamEntry, isFirstPage: boolean)
   doc.text(titleLines, marginX, y);
   y += titleLines.length * 9 + 4;
 
-  // Summary
   if (dream.summary) {
     doc.setFont('times', 'italic');
     doc.setFontSize(12);
@@ -272,7 +370,6 @@ function renderDreamIntoPdf(doc: jsPDF, dream: DreamEntry, isFirstPage: boolean)
     y += summaryLines.length * 6 + 6;
   }
 
-  // Dream transcription
   if (dream.dreamText) {
     ensureSpace(16);
     doc.setFont('helvetica', 'bold');
@@ -293,7 +390,6 @@ function renderDreamIntoPdf(doc: jsPDF, dream: DreamEntry, isFirstPage: boolean)
     y += 5;
   }
 
-  // Jungian reading
   ensureSpace(16);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
@@ -319,7 +415,6 @@ function renderDreamIntoPdf(doc: jsPDF, dream: DreamEntry, isFirstPage: boolean)
     y += 3.5;
   }
 
-  // Symbols
   if (dream.symbols.length > 0) {
     ensureSpace(18);
     y += 2;
@@ -342,7 +437,6 @@ function renderDreamIntoPdf(doc: jsPDF, dream: DreamEntry, isFirstPage: boolean)
     y += 3;
   }
 
-  // Themes
   if (dream.themes.length > 0) {
     ensureSpace(14);
     doc.setFont('helvetica', 'bold');
@@ -358,7 +452,6 @@ function renderDreamIntoPdf(doc: jsPDF, dream: DreamEntry, isFirstPage: boolean)
     y += themeLines.length * 5.2 + 6;
   }
 
-  // Reflection question
   if (dream.reflectionQuestion) {
     const qLines = doc.splitTextToSize(pdfSafe(`"${dream.reflectionQuestion}"`), maxWidth);
     ensureSpace(qLines.length * 6.5 + 16);
@@ -375,7 +468,7 @@ function renderDreamIntoPdf(doc: jsPDF, dream: DreamEntry, isFirstPage: boolean)
   }
 }
 
-function triggerPdfDownload(doc: jsPDF, filename: string): void {
+async function triggerPdfDownload(doc: jsPDF, filename: string): Promise<'android' | 'share' | 'download'> {
   const pageCount = doc.getNumberOfPages();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -390,28 +483,21 @@ function triggerPdfDownload(doc: jsPDF, filename: string): void {
   }
 
   const blob = doc.output('blob');
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  return saveBlobFile(blob, filename, 'application/pdf');
 }
 
-export function exportDreamToPdf(dream: DreamEntry): void {
+export async function exportDreamToPdf(dream: DreamEntry): Promise<'android' | 'share' | 'download'> {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   renderDreamIntoPdf(doc, dream, true);
-  triggerPdfDownload(doc, `dreams-by-ray-d-${slugifyTitle(dream.title)}.pdf`);
+  return triggerPdfDownload(doc, `dreams-by-ray-d-${slugifyTitle(dream.title)}.pdf`);
 }
 
-export function exportJournalToPdf(dreams: DreamEntry[]): void {
-  if (dreams.length === 0) return;
+export async function exportJournalToPdf(dreams: DreamEntry[]): Promise<'android' | 'share' | 'download'> {
+  if (dreams.length === 0) return 'download';
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   dreams.forEach((dream, index) => {
     renderDreamIntoPdf(doc, dream, index === 0);
   });
   const dateTag = new Date().toISOString().slice(0, 10);
-  triggerPdfDownload(doc, `diario-onirico-dreams-by-ray-d-${dateTag}.pdf`);
+  return triggerPdfDownload(doc, `diario-onirico-dreams-by-ray-d-${dateTag}.pdf`);
 }

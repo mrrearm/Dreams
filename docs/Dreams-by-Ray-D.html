@@ -62,9 +62,9 @@
     textarea, input, select {
       width: 100%; background: var(--surface-2); color: var(--ink);
       border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
-      font: inherit; font-size: 15px; outline: none;
+      font: inherit; font-size: 16px; outline: none; scroll-margin-top: 84px;
     }
-    textarea { min-height: 170px; resize: vertical; line-height: 1.65; }
+    textarea { min-height: 150px; resize: vertical; line-height: 1.65; }
     textarea:focus, input:focus, select:focus { border-color: rgba(212, 175, 106, 0.55); }
     .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 16px; }
     .moods { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -112,6 +112,8 @@
     }
     @media (max-width: 640px) {
       .header-action { display: none; }
+      main { padding: 28px 16px 72px; }
+      textarea { min-height: 120px; max-height: 38vh; }
     }
   </style>
 </head>
@@ -230,6 +232,16 @@
 
     const dreamInput = document.getElementById('dream-input');
     dreamInput.addEventListener('input', updateWordCount);
+    dreamInput.addEventListener('focus', () => {
+      setTimeout(() => dreamInput.scrollIntoView({ behavior: 'smooth', block: 'center' }), 220);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        if (document.activeElement === dreamInput) {
+          dreamInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    }
 
     function esc(s) {
       return String(s || '')
@@ -377,7 +389,48 @@
       notify('Interpretazione copiata negli appunti.');
     }
 
-    function exportCurrentJpg() {
+    async function saveFileBlob(blob, filename, mimeType) {
+      if (window.AndroidFileBridge && typeof window.AndroidFileBridge.saveFile === 'function') {
+        const base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const s = String(reader.result || '');
+            resolve(s.slice(s.indexOf(',') + 1));
+          };
+          reader.onerror = () => reject(new Error('Errore lettura file'));
+          reader.readAsDataURL(blob);
+        });
+        const res = window.AndroidFileBridge.saveFile(base64, filename, mimeType);
+        if (res && res.startsWith('OK')) return 'android';
+      }
+
+      const isLocalScheme = location.protocol === 'file:' || location.protocol === 'content:';
+      if (isLocalScheme && navigator.share && typeof File === 'function') {
+        try {
+          const file = new File([blob], filename, { type: mimeType });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: filename });
+            return 'share';
+          }
+        } catch (e) {
+          // Fall back to standard blob download
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return 'download';
+    }
+
+    async function exportCurrentJpg() {
       if (!currentDream) return;
       const c = document.createElement('canvas');
       c.width = 1080; c.height = 1440;
@@ -402,10 +455,25 @@
       ctx.fillStyle = '#D4AF6A';
       ctx.font = 'italic 30px Georgia, serif';
       wrapCanvas(ctx, '“' + currentDream.reflectionQuestion + '”', 90, 1180, 900, 42);
-      const a = document.createElement('a');
-      a.href = c.toDataURL('image/jpeg', 0.92);
-      a.download = 'dreams-by-ray-d.jpg';
-      a.click();
+
+      const blob = await new Promise((resolve) => {
+        if (typeof c.toBlob === 'function') {
+          c.toBlob((b) => {
+            if (b) { resolve(b); return; }
+            const bin = atob((c.toDataURL('image/jpeg', 0.92).split(',')[1]) || '');
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            resolve(new Blob([bytes], { type: 'image/jpeg' }));
+          }, 'image/jpeg', 0.92);
+        } else {
+          const bin = atob((c.toDataURL('image/jpeg', 0.92).split(',')[1]) || '');
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          resolve(new Blob([bytes], { type: 'image/jpeg' }));
+        }
+      });
+
+      await saveFileBlob(blob, 'dreams-by-ray-d.jpg', 'image/jpeg');
       notify('Immagine JPG scaricata.');
     }
 
@@ -425,8 +493,8 @@
       if (line) ctx.fillText(line, x, y);
     }
 
-    // Real binary PDF 1.4 generator (works offline without print dialog)
-    function downloadSimplePdf(filename, lines) {
+    // Real binary Latin-1 PDF 1.4 generator (works offline with exact byte offsets & Italian accents)
+    async function downloadSimplePdf(filename, lines) {
       const sanitize = (s) => String(s || '')
         .replace(/[\u2018\u2019]/g, "'")
         .replace(/[\u201C\u201D]/g, '"')
@@ -487,18 +555,16 @@
       });
       pdf += 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root ' + catalogId + ' 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF';
 
-      const blob = new Blob([pdf], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      // Encode as true 1-byte Latin-1 (WinAnsi) bytes so PDF xref offsets & Italian accents are exact
+      const bytes = new Uint8Array(pdf.length);
+      for (let i = 0; i < pdf.length; i++) {
+        bytes[i] = pdf.charCodeAt(i) & 0xff;
+      }
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      await saveFileBlob(blob, filename, 'application/pdf');
     }
 
-    function exportCurrentPdf() {
+    async function exportCurrentPdf() {
       if (!currentDream) return;
       const lines = [
         'DREAMS BY RAY D - IL LINGUAGGIO DEI SOGNI',
@@ -521,11 +587,11 @@
         'DOMANDA PER LA RIFLESSIONE',
         '"' + currentDream.reflectionQuestion + '"'
       ];
-      downloadSimplePdf('dreams-by-ray-d.pdf', lines);
+      await downloadSimplePdf('dreams-by-ray-d.pdf', lines);
       notify('File PDF scaricato.');
     }
 
-    function exportAllPdf() {
+    async function exportAllPdf() {
       const list = loadDreams();
       if (!list.length) { notify('Nessun sogno salvato nel diario.'); return; }
       const lines = ['DREAMS BY RAY D - DIARIO ONIRICO PERSONALE', ''];
@@ -537,18 +603,13 @@
         lines.push('Domanda: ' + d.reflectionQuestion);
         lines.push('');
       });
-      downloadSimplePdf('diario-onirico-dreams-by-ray-d.pdf', lines);
+      await downloadSimplePdf('diario-onirico-dreams-by-ray-d.pdf', lines);
       notify('Diario esportato in PDF.');
     }
 
-    function exportJson() {
+    async function exportJson() {
       const blob = new Blob([JSON.stringify(loadDreams(), null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'dreams-by-ray-d-backup.json';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await saveFileBlob(blob, 'dreams-by-ray-d-backup.json', 'application/json');
       notify('Backup JSON scaricato.');
     }
 

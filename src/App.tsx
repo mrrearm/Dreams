@@ -77,6 +77,7 @@ export default function App() {
 
   const [shareTarget, setShareTarget] = useState<{ title: string; url: string } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [isTypingOnMobile, setIsTypingOnMobile] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
   const resultAnchorRef = useRef<HTMLDivElement | null>(null);
 
@@ -258,39 +259,43 @@ export default function App() {
 
   const handleExportJpg = async (entry: DreamEntry) => {
     try {
-      await exportDreamToJpg(entry);
-      notify('Immagine JPG della scheda scaricata.');
+      const mode = await exportDreamToJpg(entry);
+      notify(mode === 'android' ? 'Immagine JPG salvata nella cartella Download.' : 'Immagine JPG della scheda scaricata.');
     } catch {
       notify('Errore durante la creazione dell’immagine JPG.');
     }
   };
 
-  const handleExportPdf = (entry: DreamEntry) => {
+  const handleExportPdf = async (entry: DreamEntry) => {
     try {
-      exportDreamToPdf(entry);
-      notify('File PDF del sogno scaricato.');
+      const mode = await exportDreamToPdf(entry);
+      notify(mode === 'android' ? 'File PDF salvato nella cartella Download.' : 'File PDF del sogno scaricato.');
     } catch {
       notify('Errore durante la creazione del PDF.');
     }
   };
 
-  const handleExportJournalPdf = () => {
+  const handleExportJournalPdf = async () => {
     if (dreams.length === 0) return;
     try {
-      exportJournalToPdf(dreams);
-      notify('Diario onirico scaricato in PDF.');
+      const mode = await exportJournalToPdf(dreams);
+      notify(mode === 'android' ? 'Diario PDF salvato nella cartella Download.' : 'Diario onirico scaricato in PDF.');
     } catch {
       notify('Errore durante la creazione del diario PDF.');
     }
   };
 
-  const handleExportBackupJson = () => {
-    downloadTextFile(
-      `dreams-by-ray-d-backup-${new Date().toISOString().slice(0, 10)}.json`,
-      JSON.stringify(dreams, null, 2),
-      'application/json;charset=utf-8'
-    );
-    notify('Backup JSON del diario scaricato.');
+  const handleExportBackupJson = async () => {
+    try {
+      const mode = await downloadTextFile(
+        `dreams-by-ray-d-backup-${new Date().toISOString().slice(0, 10)}.json`,
+        JSON.stringify(dreams, null, 2),
+        'application/json;charset=utf-8'
+      );
+      notify(mode === 'android' ? 'Backup JSON salvato nella cartella Download.' : 'Backup JSON del diario scaricato.');
+    } catch {
+      notify('Errore durante il salvataggio del backup JSON.');
+    }
   };
 
   const handleImportBackupJson = (file: File) => {
@@ -389,6 +394,7 @@ export default function App() {
               isInterpreting={isInterpreting}
               errorMessage={errorMessage}
               onInterpret={handleInterpret}
+              onInputFocusChange={setIsTypingOnMobile}
             />
 
             {currentResult && (
@@ -508,31 +514,33 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Mobile Fixed Bottom Tab Bar with safe-area-inset-bottom */}
-      <nav
-        aria-label="Navigazione mobile"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 pb-[env(safe-area-inset-bottom)] bg-[#090B12]/95 backdrop-blur-md border-t border-[#F2EFE9]/10 no-print"
-      >
-        <div className="grid grid-cols-4 h-16">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = view === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigate(item.id)}
-                className={`flex flex-col items-center justify-center gap-1 min-h-[44px] transition-colors cursor-pointer ${
-                  active ? 'text-[#D4AF6A]' : 'text-[#8D96AC]'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span className="text-[11px] font-medium whitespace-nowrap">{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Mobile Fixed Bottom Tab Bar (hidden while keyboard is active so typing stays visible) */}
+      {!isTypingOnMobile && (
+        <nav
+          aria-label="Navigazione mobile"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-40 pb-[env(safe-area-inset-bottom)] bg-[#090B12]/95 backdrop-blur-md border-t border-[#F2EFE9]/10 no-print"
+        >
+          <div className="grid grid-cols-4 h-16">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = view === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigate(item.id)}
+                  className={`flex flex-col items-center justify-center gap-1 min-h-[44px] transition-colors cursor-pointer ${
+                    active ? 'text-[#D4AF6A]' : 'text-[#8D96AC]'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                  <span className="text-[11px] font-medium whitespace-nowrap">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       {/* Offline Banner */}
       {!isOnline && (

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
 import { EXAMPLE_DREAMS, HERO_ARTWORK } from '../lib/dreamArtworks';
 
@@ -12,6 +12,7 @@ interface DreamComposerProps {
   isInterpreting: boolean;
   errorMessage: string | null;
   onInterpret: () => void;
+  onInputFocusChange?: (focused: boolean) => void;
 }
 
 const MOODS = ['Meraviglia', 'Serenità', 'Inquietudine', 'Nostalgia', 'Lucidità'];
@@ -26,10 +27,33 @@ export const DreamComposer: React.FC<DreamComposerProps> = ({
   isInterpreting,
   errorMessage,
   onInterpret,
+  onInputFocusChange,
 }) => {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const composerBoxRef = useRef<HTMLDivElement | null>(null);
 
   const wordCount = dreamText.trim() ? dreamText.trim().split(/\s+/).length : 0;
+
+  const keepTextareaVisible = () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    window.setTimeout(() => {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 180);
+  };
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const handleViewportResize = () => {
+      if (document.activeElement === textareaRef.current) {
+        textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    };
+    vv.addEventListener('resize', handleViewportResize);
+    return () => vv.removeEventListener('resize', handleViewportResize);
+  }, []);
 
   return (
     <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
@@ -41,7 +65,7 @@ export const DreamComposer: React.FC<DreamComposerProps> = ({
             <span className="mx-2" aria-hidden="true">·</span>
             <span className="text-[#D4AF6A]">Lettura Junghiana</span>
           </p>
-          <h1 className="text-[clamp(2.5rem,4.4vw,4rem)] font-serif font-medium leading-[1.06] text-[#F2EFE9] max-w-xl">
+          <h1 className="text-[clamp(2.2rem,4.4vw,4rem)] font-serif font-medium leading-[1.06] text-[#F2EFE9] max-w-xl">
             Cosa ti ha sussurrato{' '}
             <span className="italic text-[#D4AF6A]">l’inconscio</span> stanotte?
           </h1>
@@ -51,18 +75,29 @@ export const DreamComposer: React.FC<DreamComposerProps> = ({
         </header>
 
         {/* Composer Container */}
-        <div className="bg-[#111521] border border-[#F2EFE9]/10 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div
+          ref={composerBoxRef}
+          className="bg-[#111521] border border-[#F2EFE9]/10 rounded-2xl p-4 sm:p-6 space-y-4 sm:space-y-5 scroll-mt-20"
+        >
           <div className="space-y-2">
             <label htmlFor="dream-textarea" className="sr-only">
               Descrivi il tuo sogno
             </label>
             <textarea
+              ref={textareaRef}
               id="dream-textarea"
               value={dreamText}
               onChange={(e) => onDreamTextChange(e.target.value)}
+              onFocus={() => {
+                onInputFocusChange?.(true);
+                keepTextareaVisible();
+              }}
+              onBlur={() => {
+                onInputFocusChange?.(false);
+              }}
               placeholder="Ero in una foresta di specchi, e la mia ombra danzava..."
-              rows={6}
-              className="w-full bg-transparent text-base sm:text-lg text-[#F2EFE9] placeholder:text-[#667089] leading-relaxed resize-y focus:outline-none min-h-[168px]"
+              rows={5}
+              className="w-full bg-transparent text-base sm:text-lg text-[#F2EFE9] placeholder:text-[#667089] leading-relaxed resize-y focus:outline-none min-h-[120px] max-h-[38vh] sm:min-h-[168px] sm:max-h-none overflow-y-auto scroll-mt-20"
             />
           </div>
 
