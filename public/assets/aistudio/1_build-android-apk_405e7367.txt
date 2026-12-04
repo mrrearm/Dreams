@@ -1,0 +1,147 @@
+﻿2026-12-04T16:59:10.9567143Z Current runner version: '2.338.2'
+2026-12-04T16:59:10.9591215Z ##[group]Runner Image Provisioner
+2026-12-04T16:59:10.9592125Z Hosted Compute Agent
+2026-12-04T16:59:10.9592731Z Version: 20261111.635
+2026-12-04T16:59:10.9593346Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-04T16:59:10.9594505Z Build Date: 2026-11-11T01:49:01Z
+2026-12-04T16:59:10.9595197Z Worker ID: {08c649ed-5378-40ff-8460-ac1ecbe700c3}
+2026-12-04T16:59:10.9595886Z Region: westus3
+2026-12-04T16:59:10.9596521Z Cloud: Azure
+2026-12-04T16:59:10.9597076Z ##[endgroup]
+2026-12-04T16:59:10.9598890Z ##[group]Operating System
+2026-12-04T16:59:10.9599910Z Ubuntu
+2026-12-04T16:59:10.9600410Z 26.04.1
+2026-12-04T16:59:10.9600986Z LTS
+2026-12-04T16:59:10.9601594Z ##[endgroup]
+2026-12-04T16:59:10.9602177Z ##[group]Runner Image
+2026-12-04T16:59:10.9602791Z Image: ubuntu-26.04
+2026-12-04T16:59:10.9603348Z Version: 20261129.15.1
+2026-12-04T16:59:10.9604646Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-04T16:59:10.9606195Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-04T16:59:10.9607165Z ##[endgroup]
+2026-12-04T16:59:10.9608367Z ##[group]GITHUB_TOKEN Permissions
+2026-12-04T16:59:10.9610738Z Contents: write
+2026-12-04T16:59:10.9611362Z Metadata: read
+2026-12-04T16:59:10.9612019Z Pages: write
+2026-12-04T16:59:10.9612557Z ##[endgroup]
+2026-12-04T16:59:10.9614679Z Secret source: Actions
+2026-12-04T16:59:10.9615680Z Cache mode: write
+2026-12-04T16:59:10.9616385Z Prepare workflow directory
+2026-12-04T16:59:10.9958489Z Prepare all required actions
+2026-12-04T16:59:11.0006118Z Getting action download info
+2026-12-04T16:59:11.3573695Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-04T16:59:11.4520836Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-04T16:59:11.6194675Z Download action repository 'actions/setup-java@v4' (SHA:cf277c60eb25467037889841efdb72551f06f6c3)
+2026-12-04T16:59:12.2750325Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-04T16:59:12.3980642Z Download action repository 'softprops/action-gh-release@v2' (SHA:3bb12739c298aeb8a4eeaf626c5b8d85266b0e65)
+2026-12-04T16:59:12.8492253Z Download action repository 'actions/upload-pages-artifact@v3' (SHA:56afc609e74202658d3ffba0e8f6dda462b719fa)
+2026-12-04T16:59:13.2385193Z Getting action download info
+2026-12-04T16:59:13.4203353Z Complete job name: build-android-apk
+2026-12-04T16:59:13.5365007Z ##[group]Run actions/checkout@v4
+2026-12-04T16:59:13.5366364Z with:
+2026-12-04T16:59:13.5367215Z   repository: mrrearm/Dreams
+2026-12-04T16:59:13.5376782Z   token: ***
+2026-12-04T16:59:13.5377623Z   ssh-strict: true
+2026-12-04T16:59:13.5378466Z   ssh-user: git
+2026-12-04T16:59:13.5379444Z   persist-credentials: true
+2026-12-04T16:59:13.5380400Z   clean: true
+2026-12-04T16:59:13.5381268Z   sparse-checkout-cone-mode: true
+2026-12-04T16:59:13.5382321Z   fetch-depth: 1
+2026-12-04T16:59:13.5383178Z   fetch-tags: false
+2026-12-04T16:59:13.5384057Z   show-progress: true
+2026-12-04T16:59:13.5384932Z   lfs: false
+2026-12-04T16:59:13.5385745Z   submodules: false
+2026-12-04T16:59:13.5386627Z   set-safe-directory: true
+2026-12-04T16:59:13.5387630Z   allow-unsafe-pr-checkout: false
+2026-12-04T16:59:13.5388945Z ##[endgroup]
+2026-12-04T16:59:13.8676238Z Syncing repository: mrrearm/Dreams
+2026-12-04T16:59:13.8678809Z ##[group]Getting Git version info
+2026-12-04T16:59:13.8680540Z Working directory is '/home/runner/work/Dreams/Dreams'
+2026-12-04T16:59:13.8682437Z [command]/usr/bin/git version
+2026-12-04T16:59:13.8710916Z git version 2.56.1
+2026-12-04T16:59:13.8736547Z ##[endgroup]
+2026-12-04T16:59:13.8752843Z Temporarily overriding HOME='/home/runner/work/_temp/55da39f6-230d-4012-95c4-73bb9856ce4b' before making global git config changes
+2026-12-04T16:59:13.8757814Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T16:59:13.8762278Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Dreams/Dreams
+2026-12-04T16:59:13.8833038Z Deleting the contents of '/home/runner/work/Dreams/Dreams'
+2026-12-04T16:59:13.8843478Z ##[group]Initializing the repository
+2026-12-04T16:59:13.8853899Z [command]/usr/bin/git init /home/runner/work/Dreams/Dreams
+2026-12-04T16:59:13.8973245Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-04T16:59:13.8975575Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-04T16:59:13.8977736Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-04T16:59:13.8979639Z hint: call:
+2026-12-04T16:59:13.8980507Z hint:
+2026-12-04T16:59:13.8981599Z hint: 	git config --global init.defaultBranch <name>
+2026-12-04T16:59:13.8982931Z hint:
+2026-12-04T16:59:13.8984165Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-04T16:59:13.8986060Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-04T16:59:13.8988484Z hint:
+2026-12-04T16:59:13.8990039Z hint: 	git branch -m <name>
+2026-12-04T16:59:13.8991737Z hint:
+2026-12-04T16:59:13.8993939Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-04T16:59:13.8997457Z Initialized empty Git repository in /home/runner/work/Dreams/Dreams/.git/
+2026-12-04T16:59:13.9011122Z [command]/usr/bin/git remote add origin https://github.com/mrrearm/Dreams
+2026-12-04T16:59:13.9064337Z ##[endgroup]
+2026-12-04T16:59:13.9066488Z ##[group]Disabling automatic garbage collection
+2026-12-04T16:59:13.9070871Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-04T16:59:13.9111084Z ##[endgroup]
+2026-12-04T16:59:13.9113290Z ##[group]Setting up auth
+2026-12-04T16:59:13.9119448Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T16:59:13.9170069Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T16:59:13.9716437Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T16:59:13.9780767Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T16:59:14.0050198Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T16:59:14.0086288Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T16:59:14.0368961Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-04T16:59:14.0410962Z ##[endgroup]
+2026-12-04T16:59:14.0413850Z ##[group]Fetching the repository
+2026-12-04T16:59:14.0423220Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +2eb703e974741bcf8862a957e5c8d8ff705c8b9b:refs/remotes/origin/main
+2026-12-04T16:59:14.9532133Z From https://github.com/mrrearm/Dreams
+2026-12-04T16:59:14.9534627Z  * [new ref]         2eb703e974741bcf8862a957e5c8d8ff705c8b9b -> origin/main
+2026-12-04T16:59:14.9539423Z ##[endgroup]
+2026-12-04T16:59:14.9540417Z ##[group]Determining the checkout info
+2026-12-04T16:59:14.9543544Z ##[endgroup]
+2026-12-04T16:59:14.9550028Z [command]/usr/bin/git sparse-checkout disable
+2026-12-04T16:59:14.9609495Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-04T16:59:14.9641304Z ##[group]Checking out the ref
+2026-12-04T16:59:14.9645348Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-04T16:59:14.9871417Z Switched to a new branch 'main'
+2026-12-04T16:59:14.9878056Z branch 'main' set up to track 'origin/main'.
+2026-12-04T16:59:14.9883851Z ##[endgroup]
+2026-12-04T16:59:14.9931696Z [command]/usr/bin/git log -1 --format=%H
+2026-12-04T16:59:14.9956676Z 2eb703e974741bcf8862a957e5c8d8ff705c8b9b
+2026-12-04T16:59:15.0250240Z ##[group]Run actions/setup-node@v4
+2026-12-04T16:59:15.0250641Z with:
+2026-12-04T16:59:15.0250889Z   node-version: 22
+2026-12-04T16:59:15.0251143Z   cache: npm
+2026-12-04T16:59:15.0251389Z   always-auth: false
+2026-12-04T16:59:15.0251669Z   check-latest: false
+2026-12-04T16:59:15.0254453Z   token: ***
+2026-12-04T16:59:15.0254710Z ##[endgroup]
+2026-12-04T16:59:15.1702363Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-04T16:59:15.1706667Z (node:2412) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-04T16:59:15.1708092Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-04T16:59:15.1710645Z ##[group]Environment details
+2026-12-04T16:59:15.6220911Z node: v22.23.5
+2026-12-04T16:59:15.6221534Z npm: 10.9.9
+2026-12-04T16:59:15.6222004Z yarn: 1.22.22
+2026-12-04T16:59:15.6222807Z ##[endgroup]
+2026-12-04T16:59:15.6246905Z [command]/opt/hostedtoolcache/node/22.23.5/x64/bin/npm config get cache
+2026-12-04T16:59:15.7391851Z /home/runner/.npm
+2026-12-04T16:59:15.7477060Z ##[error]Dependencies lock file is not found in /home/runner/work/Dreams/Dreams. Supported file patterns: package-lock.json,npm-shrinkwrap.json,yarn.lock
+2026-12-04T16:59:15.7757221Z Post job cleanup.
+2026-12-04T16:59:15.8701088Z [command]/usr/bin/git version
+2026-12-04T16:59:15.8749538Z git version 2.56.1
+2026-12-04T16:59:15.8795514Z Temporarily overriding HOME='/home/runner/work/_temp/9a3b2fb1-49c7-40b4-81ca-1b9f35d8e5c1' before making global git config changes
+2026-12-04T16:59:15.8797135Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T16:59:15.8799832Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Dreams/Dreams
+2026-12-04T16:59:15.8842520Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T16:59:15.8881612Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T16:59:15.9204244Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T16:59:15.9238838Z http.https://github.com/.extraheader
+2026-12-04T16:59:15.9252384Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-04T16:59:15.9292169Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T16:59:15.9614338Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T16:59:15.9653896Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T16:59:16.0180420Z Cleaning up orphan processes
+2026-12-04T16:59:16.0559250Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

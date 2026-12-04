@@ -25,7 +25,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -33,8 +32,11 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Install project dependencies
-        run: npm ci
+        run: npm install
 
       - name: Build web bundle
         run: npm run build
@@ -93,6 +95,7 @@ jobs:
           cp src/assets/images/hero_moonlit_observatory_*.jpg _site/assets/hero.jpg 2>/dev/null || true
           cp src/assets/images/dream_plate_ocean_*.jpg _site/assets/plate-ocean.jpg 2>/dev/null || true
           cp src/assets/images/dream_plate_forest_*.jpg _site/assets/plate-forest.jpg 2>/dev/null || true
+          npx vite build --base=./
           cp -r dist/* _site/app/
 
       - name: Upload GitHub Pages Artifact
@@ -103,6 +106,7 @@ jobs:
   deploy-pages:
     needs: build-android-apk
     runs-on: ubuntu-latest
+    continue-on-error: true
     environment:
       name: github-pages
       url: \${{ steps.deployment.outputs.page_url }}
@@ -112,21 +116,19 @@ jobs:
         uses: actions/deploy-pages@v4
 `;
 
-export const CAPACITOR_CONFIG_TS = `const config = {
-  appId: 'com.rayd.dreams',
-  appName: 'Dreams by Ray D',
-  webDir: 'dist',
-  backgroundColor: '#090B12',
-  android: {
-    allowMixedContent: true,
-    backgroundColor: '#090B12',
+export const CAPACITOR_CONFIG_JSON = `{
+  "appId": "com.rayd.dreams",
+  "appName": "Dreams by Ray D",
+  "webDir": "dist",
+  "backgroundColor": "#090B12",
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#090B12"
   },
-  server: {
-    androidScheme: 'https',
-  },
-};
-
-export default config;
+  "server": {
+    "androidScheme": "https"
+  }
+}
 `;
 
 export function generateGithubPresentationHtml(githubRepo?: string): string {

@@ -10,7 +10,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import {
-  CAPACITOR_CONFIG_TS,
+  CAPACITOR_CONFIG_JSON,
   GITHUB_APK_WORKFLOW_YAML,
   generateGithubPresentationHtml,
   generateStandaloneHtml,
@@ -147,7 +147,7 @@ export const ExportApkView: React.FC<ExportApkViewProps> = ({
     activeFile === 'workflow'
       ? GITHUB_APK_WORKFLOW_YAML
       : activeFile === 'capacitor'
-        ? CAPACITOR_CONFIG_TS
+        ? CAPACITOR_CONFIG_JSON
         : generateGithubPresentationHtml(normalizedRepo);
 
   return (
@@ -312,7 +312,7 @@ export const ExportApkView: React.FC<ExportApkViewProps> = ({
             Compila l’APK Android e pubblica la Pagina Web su GitHub
           </h2>
           <p className="text-sm sm:text-base text-[#B2BACB] max-w-3xl leading-relaxed">
-            Il repository include già <code className="font-mono text-[#F2EFE9]">docs/index.html</code> (pagina rappresentativa di presentazione e download APK), <code className="font-mono text-[#F2EFE9]">capacitor.config.ts</code> e il workflow <code className="font-mono text-[#F2EFE9]">.github/workflows/build-apk.yml</code> che compila il vero file <code className="font-mono text-[#F2EFE9]">Dreams-by-Ray-D.apk</code> con Android SDK e lo pubblica sia nelle <strong>GitHub Releases</strong> sia su <strong>GitHub Pages</strong>.
+            Il repository include già <code className="font-mono text-[#F2EFE9]">docs/index.html</code> (pagina rappresentativa di presentazione e download APK), <code className="font-mono text-[#F2EFE9]">capacitor.config.json</code> e il workflow <code className="font-mono text-[#F2EFE9]">.github/workflows/build-apk.yml</code> che compila il vero file <code className="font-mono text-[#F2EFE9]">Dreams-by-Ray-D.apk</code> con Android SDK e lo pubblica sia nelle <strong>GitHub Releases</strong> sia su <strong>GitHub Pages</strong>.
           </p>
         </div>
 
@@ -413,13 +413,13 @@ export const ExportApkView: React.FC<ExportApkViewProps> = ({
           <button
             type="button"
             onClick={() => {
-              downloadTextFile('capacitor.config.ts', CAPACITOR_CONFIG_TS, 'text/typescript;charset=utf-8');
-              onNotify('File capacitor.config.ts scaricato.');
+              downloadTextFile('capacitor.config.json', CAPACITOR_CONFIG_JSON, 'application/json;charset=utf-8');
+              onNotify('File capacitor.config.json scaricato.');
             }}
             className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg border border-[#F2EFE9]/15 text-sm text-[#D4D8E3] hover:text-[#F2EFE9] hover:bg-[#F2EFE9]/8 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <FileCode2 className="w-4 h-4 shrink-0" />
-            <span>Scarica capacitor.config.ts</span>
+            <span>Scarica capacitor.config.json</span>
           </button>
         </div>
 
@@ -458,7 +458,7 @@ export const ExportApkView: React.FC<ExportApkViewProps> = ({
                     : 'text-[#8D96AC] hover:text-[#F2EFE9]'
                 }`}
               >
-                capacitor.config.ts
+                capacitor.config.json
               </button>
             </div>
 
