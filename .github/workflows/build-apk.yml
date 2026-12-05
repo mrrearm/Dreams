@@ -76,6 +76,7 @@ jobs:
           import android.provider.MediaStore;
           import android.util.Base64;
           import android.view.View;
+          import android.view.ViewGroup;
           import android.view.Window;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebView;
@@ -110,20 +111,94 @@ jobs:
                   }
 
                   if (getBridge() != null && getBridge().getWebView() != null) {
-                      getBridge().getWebView().addJavascriptInterface(new AndroidFileBridge(), "AndroidFileBridge");
+                      WebView webView = getBridge().getWebView();
+                      webView.setBackgroundColor(nightBg);
+                      webView.addJavascriptInterface(new AndroidFileBridge(), "AndroidFileBridge");
+
+                      // Neutralize Capacitor 7/8 built-in parent/WebView edge-to-edge margins so
+                      // they never stack with IME/systemBar insets and squish the WebView.
+                      webView.post(() -> {
+                          if (webView.getParent() instanceof View) {
+                              View parent = (View) webView.getParent();
+                              parent.setPadding(0, 0, 0, 0);
+                              if (parent.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                                  ViewGroup.MarginLayoutParams plp = (ViewGroup.MarginLayoutParams) parent.getLayoutParams();
+                                  plp.setMargins(0, 0, 0, 0);
+                                  parent.setLayoutParams(plp);
+                              }
+                              ViewCompat.setOnApplyWindowInsetsListener(parent, (pv, insets) -> {
+                                  pv.setPadding(0, 0, 0, 0);
+                                  if (pv.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                                      ViewGroup.MarginLayoutParams plp = (ViewGroup.MarginLayoutParams) pv.getLayoutParams();
+                                      if (plp.topMargin != 0 || plp.bottomMargin != 0 || plp.leftMargin != 0 || plp.rightMargin != 0) {
+                                          plp.setMargins(0, 0, 0, 0);
+                                          pv.setLayoutParams(plp);
+                                      }
+                                  }
+                                  return insets;
+                              });
+                          }
+                          webView.setPadding(0, 0, 0, 0);
+                          if (webView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                              ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) webView.getLayoutParams();
+                              lp.setMargins(0, 0, 0, 0);
+                              webView.setLayoutParams(lp);
+                          }
+                          ViewCompat.setOnApplyWindowInsetsListener(webView, (wv, insets) -> {
+                              wv.setPadding(0, 0, 0, 0);
+                              if (wv.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                                  ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) wv.getLayoutParams();
+                                  if (lp.topMargin != 0 || lp.bottomMargin != 0 || lp.leftMargin != 0 || lp.rightMargin != 0) {
+                                      lp.setMargins(0, 0, 0, 0);
+                                      wv.setLayoutParams(lp);
+                                  }
+                              }
+                              return insets;
+                          });
+                      });
                   }
 
                   View contentView = findViewById(android.R.id.content);
                   if (contentView != null) {
                       contentView.setBackgroundColor(nightBg);
+                      final int[] latestInsets = new int[]{0, 0, 0, 0, 0}; // left, top, right, barsBottom, imeBottom
+                      final Runnable updatePadding = () -> {
+                          int decorH = window.getDecorView().getHeight();
+                          int viewH = contentView.getHeight();
+                          int alreadyShrunk = 0;
+                          if (decorH > 0 && viewH > 0) {
+                              int[] decorLoc = new int[2];
+                              int[] viewLoc = new int[2];
+                              window.getDecorView().getLocationOnScreen(decorLoc);
+                              contentView.getLocationOnScreen(viewLoc);
+                              alreadyShrunk = Math.max(0, (decorLoc[1] + decorH) - (viewLoc[1] + viewH));
+                          }
+                          int targetBottom = Math.max(latestInsets[3], latestInsets[4]);
+                          int bottomInset = Math.max(0, targetBottom - alreadyShrunk);
+                          if (contentView.getPaddingLeft() != latestInsets[0]
+                              || contentView.getPaddingTop() != latestInsets[1]
+                              || contentView.getPaddingRight() != latestInsets[2]
+                              || contentView.getPaddingBottom() != bottomInset) {
+                              contentView.setPadding(latestInsets[0], latestInsets[1], latestInsets[2], bottomInset);
+                          }
+                      };
                       ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, windowInsets) -> {
                           Insets bars = windowInsets.getInsets(
                               WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
                           );
                           Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
-                          int bottomInset = Math.max(bars.bottom, ime.bottom);
-                          v.setPadding(bars.left, bars.top, bars.right, bottomInset);
+                          latestInsets[0] = bars.left;
+                          latestInsets[1] = bars.top;
+                          latestInsets[2] = bars.right;
+                          latestInsets[3] = bars.bottom;
+                          latestInsets[4] = ime.bottom;
+                          updatePadding.run();
                           return WindowInsetsCompat.CONSUMED;
+                      });
+                      contentView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                          if ((b - t) != (ob - ot)) {
+                              contentView.post(updatePadding);
+                          }
                       });
                       ViewCompat.requestApplyInsets(contentView);
                   }

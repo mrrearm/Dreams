@@ -3,9 +3,15 @@
   "appName": "Dreams by Ray D",
   "webDir": "dist",
   "backgroundColor": "#090B12",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable"
+    }
+  },
   "android": {
     "allowMixedContent": true,
-    "backgroundColor": "#090B12"
+    "backgroundColor": "#090B12",
+    "adjustMarginsForEdgeToEdge": "disable"
   },
   "server": {
     "androidScheme": "https"

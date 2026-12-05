@@ -132,8 +132,8 @@ export const DreamComposer: React.FC<DreamComposerProps> = ({
               rows={6}
               className={
                 mobileEditorOpen
-                  ? 'w-full flex-1 h-full bg-transparent text-[16px] sm:text-lg text-[#F2EFE9] placeholder:text-[#667089] leading-relaxed resize-none focus:outline-none overflow-y-auto md:min-h-[176px] md:resize-y'
-                  : 'w-full bg-transparent text-[16px] sm:text-lg text-[#F2EFE9] placeholder:text-[#667089] leading-relaxed resize-y focus:outline-none min-h-[168px]'
+                  ? 'w-full flex-1 min-h-0 h-full bg-transparent text-[16px] sm:text-lg text-[#F2EFE9] placeholder:text-[#848EA6] leading-relaxed resize-none focus:outline-none overflow-y-auto md:min-h-[176px] md:resize-y'
+                  : 'w-full bg-transparent text-[16px] sm:text-lg text-[#F2EFE9] placeholder:text-[#848EA6] leading-relaxed resize-y focus:outline-none min-h-[168px]'
               }
             />
           </div>
