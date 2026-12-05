@@ -110,11 +110,28 @@
       border-top: 1px solid var(--border); padding: 28px 20px; text-align: center;
       font-size: 12px; color: var(--muted);
     }
+    .sheet-head { display: none; }
     @media (max-width: 640px) {
       header { position: relative; }
       .header-action { display: none; }
       main { padding: 24px 16px 72px; }
-      textarea { min-height: 115px; max-height: 34vh; padding: 16px; }
+      textarea { min-height: 168px; padding: 16px; }
+      .composer-card.mobile-writing {
+        position: fixed; inset: 0; z-index: 80; margin: 0; border: 0; border-radius: 0;
+        background: var(--bg); padding: 14px 16px; display: flex; flex-direction: column;
+      }
+      .composer-card.mobile-writing .sheet-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+      }
+      .composer-card.mobile-writing textarea {
+        flex: 1; min-height: 0; height: 100%; max-height: none; resize: none;
+        background: var(--surface); border-radius: 12px; padding: 14px 16px;
+      }
+      .composer-card.mobile-writing .moods { display: none; }
+      .composer-card.mobile-writing .row {
+        flex-shrink: 0; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+      }
     }
   </style>
 </head>
@@ -137,7 +154,14 @@
       <h1 class="hero-title">Cosa ti ha sussurrato <em>l’inconscio</em> stanotte?</h1>
       <p class="subtitle">Scrivi il tuo sogno nel riquadro qui sotto e premi Interpreta per ricevere la lettura archetipica e simbolica, custodirla nel diario locale o scaricarla in PDF e JPG.</p>
 
-      <div class="card">
+      <div id="composer-card" class="card composer-card">
+        <div class="sheet-head">
+          <div>
+            <div class="kicker mono"><span>Diario di Scrittura</span></div>
+            <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;line-height:1.15;">Racconta il tuo sogno</div>
+          </div>
+          <button type="button" class="btn" style="min-height:38px;padding:6px 14px;font-size:13px;" onclick="closeMobileWriting()">Fatto</button>
+        </div>
         <textarea id="dream-input" placeholder="Ero in una foresta di specchi, e la mia ombra danzava..."></textarea>
         <div class="moods" id="mood-bar">
           <button type="button" class="mood-btn" onclick="toggleMood(this, 'Meraviglia')">Meraviglia</button>
@@ -232,21 +256,20 @@
     let currentDream = null;
 
     const dreamInput = document.getElementById('dream-input');
-    function scrollDreamInputVisible() {
-      const r = dreamInput.getBoundingClientRect();
-      window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 96), behavior: 'smooth' });
+    const composerCard = document.getElementById('composer-card');
+    function openMobileWriting() {
+      if (window.innerWidth <= 640) {
+        composerCard.classList.add('mobile-writing');
+        document.body.style.overflow = 'hidden';
+      }
+    }
+    function closeMobileWriting() {
+      composerCard.classList.remove('mobile-writing');
+      document.body.style.overflow = '';
+      dreamInput.blur();
     }
     dreamInput.addEventListener('input', updateWordCount);
-    dreamInput.addEventListener('focus', () => {
-      setTimeout(scrollDreamInputVisible, 220);
-    });
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', () => {
-        if (document.activeElement === dreamInput) {
-          setTimeout(scrollDreamInputVisible, 100);
-        }
-      });
-    }
+    dreamInput.addEventListener('focus', openMobileWriting);
 
     function esc(s) {
       return String(s || '')
@@ -333,6 +356,7 @@
         notify('Descrivi il tuo sogno con almeno 5 caratteri.');
         return;
       }
+      closeMobileWriting();
       currentDream = analyzeLocally(text, selectedMood);
       renderResult(currentDream);
       notify('Il tuo sogno è stato interpretato.');

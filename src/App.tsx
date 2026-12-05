@@ -75,6 +75,19 @@ export default function App() {
   const [isInterpreting, setIsInterpreting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const isAndroidApk = useMemo(() => {
+    const win = window as unknown as {
+      Capacitor?: { isNativePlatform?: () => boolean };
+      AndroidFileBridge?: unknown;
+    };
+    return (
+      import.meta.env.VITE_IS_ANDROID_APK === 'true' ||
+      Boolean(win.Capacitor?.isNativePlatform?.()) ||
+      Boolean(win.AndroidFileBridge) ||
+      window.location.protocol === 'capacitor:'
+    );
+  }, []);
+
   const [shareTarget, setShareTarget] = useState<{ title: string; url: string } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [isTypingOnMobile, setIsTypingOnMobile] = useState(false);
@@ -328,12 +341,15 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  const navItems: { id: AppView; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  const allNavItems: { id: AppView; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'interpret', label: 'Interpreta', icon: Moon },
     { id: 'diary', label: 'Diario', icon: BookOpen },
     { id: 'symbols', label: 'Simboli', icon: Compass },
     { id: 'export', label: 'Presentazione', icon: Download },
   ];
+  const navItems = isAndroidApk
+    ? allNavItems.filter((item) => item.id !== 'export')
+    : allNavItems;
 
   return (
     <div className="min-h-screen bg-[#090B12] text-[#F2EFE9] flex flex-col">
@@ -349,7 +365,7 @@ export default function App() {
             Dreams by Ray D
           </button>
 
-          {/* Zone 2: 4 concise single-line text navigation links */}
+          {/* Zone 2: Concise single-line text navigation links */}
           <nav
             aria-label="Navigazione principale"
             className="hidden md:flex items-center gap-7 text-sm font-medium"
@@ -373,10 +389,20 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: 1 primary action */}
-          <div className="flex items-center shrink-0">
-            <PWAInstallButton compact onFallbackAction={() => navigate('export')} />
-          </div>
+          {/* Zone 3: Primary action (hidden inside installed Android APK where downloading APK is unnecessary) */}
+          {!isAndroidApk ? (
+            <div className="flex items-center shrink-0">
+              <PWAInstallButton compact onFallbackAction={() => navigate('export')} />
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate('diary')}
+              className="text-xs font-mono text-[#9BA3B8] hover:text-[#D4AF6A] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Diario · {dreams.length}
+            </button>
+          )}
         </div>
       </header>
 
@@ -444,7 +470,7 @@ export default function App() {
           />
         )}
 
-        {view === 'export' && (
+        {view === 'export' && !isAndroidApk && (
           <ExportApkView
             onNotify={notify}
             onStartInterpret={() => navigate('interpret')}
@@ -503,13 +529,15 @@ export default function App() {
             >
               Diario ({dreams.length})
             </button>
-            <button
-              type="button"
-              onClick={() => navigate('export')}
-              className="hover:text-[#F2EFE9] transition-colors cursor-pointer"
-            >
-              Presentazione &amp; APK Android
-            </button>
+            {!isAndroidApk && (
+              <button
+                type="button"
+                onClick={() => navigate('export')}
+                className="hover:text-[#F2EFE9] transition-colors cursor-pointer"
+              >
+                Presentazione &amp; APK Android
+              </button>
+            )}
           </div>
         </div>
       </footer>
@@ -520,7 +548,7 @@ export default function App() {
           aria-label="Navigazione mobile"
           className="md:hidden fixed bottom-0 left-0 right-0 z-40 pb-[env(safe-area-inset-bottom)] bg-[#090B12]/95 backdrop-blur-md border-t border-[#F2EFE9]/10 no-print"
         >
-          <div className="grid grid-cols-4 h-16">
+          <div className={`grid h-16 ${navItems.length === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}>
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = view === item.id;

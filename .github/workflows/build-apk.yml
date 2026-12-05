@@ -47,6 +47,7 @@ jobs:
       - name: Build web bundle for Android APK
         env:
           VITE_STANDALONE_APK: 'true'
+          VITE_IS_ANDROID_APK: 'true'
         run: npm run build
 
       - name: Install Capacitor CLI & Android platform
@@ -122,19 +123,6 @@ jobs:
                           Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
                           int bottomInset = Math.max(bars.bottom, ime.bottom);
                           v.setPadding(bars.left, bars.top, bars.right, bottomInset);
-
-                          if (ime.bottom > 0 && getBridge() != null && getBridge().getWebView() != null) {
-                              WebView webView = getBridge().getWebView();
-                              webView.postDelayed(() -> webView.evaluateJavascript(
-                                  "var el = document.activeElement;" +
-                                  "if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')) {" +
-                                  "  var r = el.getBoundingClientRect();" +
-                                  "  window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 96), behavior: 'smooth' });" +
-                                  "}",
-                                  null
-                              ), 120);
-                          }
-
                           return WindowInsetsCompat.CONSUMED;
                       });
                       ViewCompat.requestApplyInsets(contentView);

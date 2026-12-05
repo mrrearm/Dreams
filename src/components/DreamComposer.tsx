@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Check, Loader2, Sparkles } from 'lucide-react';
 import { EXAMPLE_DREAMS, HERO_ARTWORK } from '../lib/dreamArtworks';
 
 interface DreamComposerProps {
@@ -30,32 +30,35 @@ export const DreamComposer: React.FC<DreamComposerProps> = ({
   onInputFocusChange,
 }) => {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [mobileEditorOpen, setMobileEditorOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const composerBoxRef = useRef<HTMLDivElement | null>(null);
 
   const wordCount = dreamText.trim() ? dreamText.trim().split(/\s+/).length : 0;
 
-  const keepTextareaVisible = () => {
-    const el = textareaRef.current;
-    if (!el) return;
-    window.setTimeout(() => {
-      const rect = el.getBoundingClientRect();
-      const targetTop = Math.max(0, window.scrollY + rect.top - 96);
-      window.scrollTo({ top: targetTop, behavior: 'smooth' });
-    }, 200);
+  useEffect(() => {
+    onInputFocusChange?.(mobileEditorOpen);
+    if (mobileEditorOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileEditorOpen, onInputFocusChange]);
+
+  const closeMobileEditor = () => {
+    setMobileEditorOpen(false);
+    textareaRef.current?.blur();
   };
 
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const handleViewportResize = () => {
-      if (document.activeElement === textareaRef.current) {
-        keepTextareaVisible();
-      }
-    };
-    vv.addEventListener('resize', handleViewportResize);
-    return () => vv.removeEventListener('resize', handleViewportResize);
-  }, []);
+  const handleTriggerInterpret = () => {
+    if (mobileEditorOpen) {
+      setMobileEditorOpen(false);
+      textareaRef.current?.blur();
+    }
+    onInterpret();
+  };
 
   return (
     <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
@@ -76,12 +79,42 @@ export const DreamComposer: React.FC<DreamComposerProps> = ({
           </p>
         </header>
 
-        {/* Composer Container */}
+        {/* Composer Container — expands into a full-height unobstructed writing sheet on mobile while typing */}
         <div
-          ref={composerBoxRef}
-          className="bg-[#111521] border border-[#F2EFE9]/10 rounded-2xl p-4 sm:p-6 space-y-4 sm:space-y-5 scroll-mt-28"
+          className={
+            mobileEditorOpen
+              ? 'fixed inset-0 z-50 bg-[#090B12] flex flex-col px-4 pt-3 pb-3 md:static md:inset-auto md:z-auto md:bg-[#111521] md:border md:border-[#F2EFE9]/10 md:rounded-2xl md:p-6 md:space-y-5'
+              : 'bg-[#111521] border border-[#F2EFE9]/10 rounded-2xl p-4 sm:p-6 space-y-4 sm:space-y-5'
+          }
         >
-          <div className="space-y-2">
+          {/* Mobile Writing Sheet Header (only visible when expanded on mobile) */}
+          {mobileEditorOpen && (
+            <div className="md:hidden flex items-center justify-between gap-3 pb-3 mb-3 border-b border-[#F2EFE9]/10 shrink-0">
+              <div>
+                <p className="text-[11px] font-mono text-[#D4AF6A]">Diario di Scrittura</p>
+                <p className="font-serif text-xl text-[#F2EFE9] leading-tight">
+                  Racconta il tuo sogno
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeMobileEditor}
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-lg border border-[#F2EFE9]/15 bg-[#171C2B] text-xs font-medium text-[#F2EFE9] active:bg-[#1F263A] cursor-pointer"
+              >
+                <Check className="w-3.5 h-3.5 text-[#D4AF6A]" />
+                <span>Fatto</span>
+              </button>
+            </div>
+          )}
+
+          {/* Spacious Dream Textarea */}
+          <div
+            className={
+              mobileEditorOpen
+                ? 'flex-1 min-h-0 flex flex-col bg-[#111521] border border-[#F2EFE9]/12 rounded-xl px-4 py-3 md:bg-transparent md:border-0 md:rounded-none md:p-0'
+                : 'space-y-2'
+            }
+          >
             <label htmlFor="dream-textarea" className="sr-only">
               Descrivi il tuo sogno
             </label>
@@ -91,20 +124,28 @@ export const DreamComposer: React.FC<DreamComposerProps> = ({
               value={dreamText}
               onChange={(e) => onDreamTextChange(e.target.value)}
               onFocus={() => {
-                onInputFocusChange?.(true);
-                keepTextareaVisible();
-              }}
-              onBlur={() => {
-                onInputFocusChange?.(false);
+                if (window.innerWidth < 768) {
+                  setMobileEditorOpen(true);
+                }
               }}
               placeholder="Ero in una foresta di specchi, e la mia ombra danzava..."
-              rows={5}
-              className="w-full bg-transparent pt-2 pb-3 text-base sm:text-lg text-[#F2EFE9] placeholder:text-[#667089] leading-relaxed resize-y focus:outline-none min-h-[115px] max-h-[34vh] sm:min-h-[168px] sm:max-h-none overflow-y-auto scroll-mt-28"
+              rows={6}
+              className={
+                mobileEditorOpen
+                  ? 'w-full flex-1 h-full bg-transparent text-[16px] sm:text-lg text-[#F2EFE9] placeholder:text-[#667089] leading-relaxed resize-none focus:outline-none overflow-y-auto md:min-h-[176px] md:resize-y'
+                  : 'w-full bg-transparent text-[16px] sm:text-lg text-[#F2EFE9] placeholder:text-[#667089] leading-relaxed resize-y focus:outline-none min-h-[168px]'
+              }
             />
           </div>
 
-          {/* Mood & Lucid Controls */}
-          <div className="pt-4 border-t border-[#F2EFE9]/10 flex flex-wrap items-center justify-between gap-3">
+          {/* Mood & Lucid Controls (shown in normal card view and on desktop; hidden during focused mobile typing to keep text spacious) */}
+          <div
+            className={
+              mobileEditorOpen
+                ? 'hidden md:flex pt-4 border-t border-[#F2EFE9]/10 flex-wrap items-center justify-between gap-3'
+                : 'pt-4 border-t border-[#F2EFE9]/10 flex flex-wrap items-center justify-between gap-3'
+            }
+          >
             <div className="flex flex-wrap items-center gap-2">
               {MOODS.map((m) => {
                 const active = mood === m;
@@ -141,14 +182,20 @@ export const DreamComposer: React.FC<DreamComposerProps> = ({
           {errorMessage && (
             <div
               role="alert"
-              className="rounded-lg border border-[#F08C8C]/35 bg-[#F08C8C]/10 px-4 py-3 text-sm text-[#F7B9B9]"
+              className="rounded-lg border border-[#F08C8C]/35 bg-[#F08C8C]/10 px-4 py-3 text-sm text-[#F7B9B9] shrink-0 mt-2 md:mt-0"
             >
               {errorMessage}
             </div>
           )}
 
           {/* Action Row */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div
+            className={
+              mobileEditorOpen
+                ? 'flex items-center justify-between gap-3 pt-3 mt-3 border-t border-[#F2EFE9]/10 shrink-0 md:border-0 md:mt-0 md:pt-1'
+                : 'flex flex-wrap items-center justify-between gap-3 pt-1'
+            }
+          >
             <span className="text-xs font-mono tabular-nums text-[#7E879D]">
               {isInterpreting
                 ? 'Analisi junghiana del testo in corso...'
@@ -159,9 +206,9 @@ export const DreamComposer: React.FC<DreamComposerProps> = ({
 
             <button
               type="button"
-              onClick={onInterpret}
+              onClick={handleTriggerInterpret}
               disabled={isInterpreting || dreamText.trim().length < 5}
-              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-7 py-2.5 rounded-lg bg-[#D4AF6A] text-[#090B12] hover:bg-[#E1C286] disabled:opacity-45 disabled:cursor-not-allowed text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[46px] px-6 sm:px-7 py-2.5 rounded-lg bg-[#D4AF6A] text-[#090B12] hover:bg-[#E1C286] disabled:opacity-45 disabled:cursor-not-allowed text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {isInterpreting ? (
                 <>
