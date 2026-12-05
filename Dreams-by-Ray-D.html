@@ -459,31 +459,180 @@
       return 'download';
     }
 
+    function splitCanvasLines(ctx, text, maxW) {
+      const cleaned = String(text || '').trim();
+      if (!cleaned) return [];
+      const words = cleaned.split(/\s+/);
+      const lines = [];
+      let line = '';
+      for (const w of words) {
+        const test = line ? line + ' ' + w : w;
+        if (ctx.measureText(test).width <= maxW) {
+          line = test;
+          continue;
+        }
+        if (line) { lines.push(line); line = ''; }
+        if (ctx.measureText(w).width <= maxW) {
+          line = w;
+        } else {
+          let chunk = '';
+          for (const ch of w) {
+            if (ctx.measureText(chunk + ch).width > maxW && chunk) {
+              lines.push(chunk);
+              chunk = ch;
+            } else {
+              chunk += ch;
+            }
+          }
+          line = chunk;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function drawCanvasLines(ctx, lines, x, y, lh) {
+      for (const ln of lines) {
+        ctx.fillText(ln, x, y);
+        y += lh;
+      }
+      return y;
+    }
+
     async function exportCurrentJpg() {
       if (!currentDream) return;
+      const width = 1140;
+      const marginX = 90;
+      const contentW = width - marginX * 2;
       const c = document.createElement('canvas');
-      c.width = 1080; c.height = 1440;
+      c.width = width;
+      c.height = 1600;
       const ctx = c.getContext('2d');
+
+      const metaText = (currentDream.archetype || '') + '  ·  ' + (currentDream.emotionalTone || '');
+      ctx.font = '400 22px sans-serif';
+      const metaLines = splitCanvasLines(ctx, metaText, contentW);
+
+      ctx.font = '500 54px Georgia, serif';
+      const titleLines = splitCanvasLines(ctx, currentDream.title, contentW);
+
+      ctx.font = 'italic 28px Georgia, serif';
+      const summaryLines = splitCanvasLines(ctx, currentDream.summary, contentW);
+
+      ctx.font = '400 24px sans-serif';
+      const readingParas = String(currentDream.jungianReading || '')
+        .split(/\n+/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .map((p) => splitCanvasLines(ctx, p, contentW));
+
+      const symbolBlocks = (currentDream.symbols || []).map((s) => {
+        ctx.font = '600 22px sans-serif';
+        const nameLines = splitCanvasLines(ctx, s.symbol, contentW);
+        ctx.font = '400 21px sans-serif';
+        const meaningLines = splitCanvasLines(ctx, s.meaning, contentW);
+        return { nameLines, meaningLines };
+      });
+
+      ctx.font = 'italic 28px Georgia, serif';
+      const questionLines = currentDream.reflectionQuestion
+        ? splitCanvasLines(ctx, '“' + currentDream.reflectionQuestion + '”', contentW)
+        : [];
+
+      let mY = 176;
+      mY += metaLines.length * 30 + 24;
+      mY += titleLines.length * 64 + 46;
+      if (summaryLines.length) mY += 34 + summaryLines.length * 40 + 28;
+      if (readingParas.length) {
+        mY += 34;
+        readingParas.forEach((p) => { mY += p.length * 36 + 18; });
+        mY += 14;
+      }
+      if (symbolBlocks.length) {
+        mY += 34;
+        symbolBlocks.forEach((b) => { mY += b.nameLines.length * 30 + b.meaningLines.length * 31 + 16; });
+        mY += 14;
+      }
+      if (questionLines.length) mY += 44 + questionLines.length * 40 + 30;
+
+      const height = Math.min(12000, Math.max(1500, Math.ceil(mY + 120)));
+      c.width = width;
+      c.height = height;
+
       ctx.fillStyle = '#090B12';
-      ctx.fillRect(0, 0, c.width, c.height);
-      ctx.strokeStyle = 'rgba(212,175,106,0.4)';
+      ctx.fillRect(0, 0, width, height);
+      ctx.strokeStyle = 'rgba(212,175,106,0.36)';
       ctx.lineWidth = 2;
-      ctx.strokeRect(48, 48, c.width - 96, c.height - 96);
+      ctx.strokeRect(48, 48, width - 96, height - 96);
+
       ctx.fillStyle = '#D4AF6A';
       ctx.font = '500 20px monospace';
-      ctx.fillText('DREAMS BY RAY D  |  IL LINGUAGGIO DEI SOGNI', 90, 118);
-      ctx.fillStyle = '#F2EFE9';
-      ctx.font = '500 56px Georgia, serif';
-      wrapCanvas(ctx, currentDream.title, 90, 210, 900, 66);
+      ctx.fillText('DREAMS BY RAY D  ·  IL LINGUAGGIO DEI SOGNI', marginX, 114);
+
+      let y = 176;
       ctx.fillStyle = '#B2BACB';
-      ctx.font = 'italic 28px Georgia, serif';
-      wrapCanvas(ctx, currentDream.summary, 90, 360, 900, 40);
-      ctx.fillStyle = '#D4D8E3';
-      ctx.font = '400 24px sans-serif';
-      wrapCanvas(ctx, currentDream.jungianReading.replace(/\n+/g, ' '), 90, 560, 900, 38);
-      ctx.fillStyle = '#D4AF6A';
-      ctx.font = 'italic 30px Georgia, serif';
-      wrapCanvas(ctx, '“' + currentDream.reflectionQuestion + '”', 90, 1180, 900, 42);
+      ctx.font = '400 22px sans-serif';
+      y = drawCanvasLines(ctx, metaLines, marginX, y, 30) + 24;
+
+      ctx.fillStyle = '#F2EFE9';
+      ctx.font = '500 54px Georgia, serif';
+      y = drawCanvasLines(ctx, titleLines, marginX, y, 64) + 10;
+
+      ctx.strokeStyle = 'rgba(242,239,233,0.14)';
+      ctx.beginPath(); ctx.moveTo(marginX, y); ctx.lineTo(width - marginX, y); ctx.stroke();
+      y += 42;
+
+      if (summaryLines.length) {
+        ctx.fillStyle = '#D4AF6A';
+        ctx.font = '500 18px monospace';
+        ctx.fillText('SINTESI ONIRICA', marginX, y);
+        y += 34;
+        ctx.fillStyle = '#E6E1D8';
+        ctx.font = 'italic 28px Georgia, serif';
+        y = drawCanvasLines(ctx, summaryLines, marginX, y, 40) + 26;
+      }
+
+      if (readingParas.length) {
+        ctx.fillStyle = '#D4AF6A';
+        ctx.font = '500 18px monospace';
+        ctx.fillText('LETTURA JUNGHIANA', marginX, y);
+        y += 34;
+        ctx.fillStyle = '#D4D8E3';
+        ctx.font = '400 24px sans-serif';
+        readingParas.forEach((p) => { y = drawCanvasLines(ctx, p, marginX, y, 36) + 18; });
+        y += 12;
+      }
+
+      if (symbolBlocks.length) {
+        ctx.fillStyle = '#D4AF6A';
+        ctx.font = '500 18px monospace';
+        ctx.fillText('SIMBOLI CHIAVE', marginX, y);
+        y += 34;
+        symbolBlocks.forEach((b) => {
+          ctx.fillStyle = '#F2EFE9';
+          ctx.font = '600 22px sans-serif';
+          y = drawCanvasLines(ctx, b.nameLines, marginX, y, 30);
+          ctx.fillStyle = '#B2BACB';
+          ctx.font = '400 21px sans-serif';
+          y = drawCanvasLines(ctx, b.meaningLines, marginX, y, 31) + 16;
+        });
+        y += 10;
+      }
+
+      if (questionLines.length) {
+        ctx.strokeStyle = 'rgba(212,175,106,0.38)';
+        ctx.beginPath(); ctx.moveTo(marginX, y); ctx.lineTo(width - marginX, y); ctx.stroke();
+        y += 42;
+        ctx.fillStyle = '#F2EFE9';
+        ctx.font = 'italic 28px Georgia, serif';
+        y = drawCanvasLines(ctx, questionLines, marginX, y, 40) + 12;
+        ctx.strokeStyle = 'rgba(212,175,106,0.38)';
+        ctx.beginPath(); ctx.moveTo(marginX, y); ctx.lineTo(width - marginX, y); ctx.stroke();
+      }
+
+      ctx.fillStyle = '#7E879D';
+      ctx.font = '400 18px monospace';
+      ctx.fillText('Dreams by Ray D — Archivio Onirico Personale', marginX, height - 76);
 
       const blob = await new Promise((resolve) => {
         if (typeof c.toBlob === 'function') {
@@ -504,22 +653,6 @@
 
       await saveFileBlob(blob, 'dreams-by-ray-d.jpg', 'image/jpeg');
       notify('Immagine JPG scaricata.');
-    }
-
-    function wrapCanvas(ctx, text, x, y, maxW, lh) {
-      const words = String(text || '').split(/\s+/);
-      let line = '';
-      for (const w of words) {
-        const test = line ? line + ' ' + w : w;
-        if (ctx.measureText(test).width > maxW && line) {
-          ctx.fillText(line, x, y);
-          line = w;
-          y += lh;
-        } else {
-          line = test;
-        }
-      }
-      if (line) ctx.fillText(line, x, y);
     }
 
     // Real binary Latin-1 PDF 1.4 generator (works offline with exact byte offsets & Italian accents)

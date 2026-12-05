@@ -130,40 +130,64 @@ function slugifyTitle(title: string): string {
   );
 }
 
-function wrapCanvasText(
+function splitCanvasLines(
   ctx: CanvasRenderingContext2D,
   text: string,
-  x: number,
-  y: number,
-  maxWidth: number,
-  lineHeight: number,
-  maxLines: number
-): number {
-  const words = text.split(/\s+/);
+  maxWidth: number
+): string[] {
+  const cleaned = String(text || '').trim();
+  if (!cleaned) return [];
+  const words = cleaned.split(/\s+/);
+  const lines: string[] = [];
   let line = '';
-  let currentY = y;
-  let lineCount = 0;
 
-  for (let i = 0; i < words.length; i++) {
-    const testLine = line ? `${line} ${words[i]}` : words[i];
-    if (ctx.measureText(testLine).width > maxWidth && line) {
-      lineCount++;
-      if (lineCount >= maxLines) {
-        ctx.fillText(`${line.slice(0, Math.max(0, line.length - 3))}…`, x, currentY);
-        return currentY + lineHeight;
-      }
-      ctx.fillText(line, x, currentY);
-      line = words[i];
-      currentY += lineHeight;
-    } else {
+  for (const word of words) {
+    const testLine = line ? `${line} ${word}` : word;
+    if (ctx.measureText(testLine).width <= maxWidth) {
       line = testLine;
+      continue;
+    }
+
+    if (line) {
+      lines.push(line);
+      line = '';
+    }
+
+    if (ctx.measureText(word).width <= maxWidth) {
+      line = word;
+    } else {
+      let chunk = '';
+      for (const ch of word) {
+        if (ctx.measureText(chunk + ch).width > maxWidth && chunk) {
+          lines.push(chunk);
+          chunk = ch;
+        } else {
+          chunk += ch;
+        }
+      }
+      line = chunk;
     }
   }
+
   if (line) {
-    ctx.fillText(line, x, currentY);
-    currentY += lineHeight;
+    lines.push(line);
   }
-  return currentY;
+  return lines;
+}
+
+function drawLines(
+  ctx: CanvasRenderingContext2D,
+  lines: string[],
+  x: number,
+  startY: number,
+  lineHeight: number
+): number {
+  let y = startY;
+  for (const line of lines) {
+    ctx.fillText(line, x, y);
+    y += lineHeight;
+  }
+  return y;
 }
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
@@ -178,21 +202,99 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
 
 export async function exportDreamToJpg(dream: DreamEntry): Promise<'android' | 'share' | 'download'> {
   const width = 1200;
-  const height = 1680;
+  const marginX = 96;
+  const contentW = width - marginX * 2;
+  const artHeight = 520;
+
   const canvas = document.createElement('canvas');
   canvas.width = width;
-  canvas.height = height;
+  canvas.height = 1680;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new Error('Contesto grafico non disponibile.');
   }
 
+  // Pass 1: Measure every text block with its exact font so nothing is ever cut off
+  const metaText = `${dream.archetype}  ·  ${dream.emotionalTone}  ·  ${formatItalianDate(dream.createdAt)}`;
+  ctx.font = '400 22px "Plus Jakarta Sans", sans-serif';
+  const metaLines = splitCanvasLines(ctx, metaText, contentW);
+
+  ctx.font = '500 58px "Cormorant Garamond", Georgia, serif';
+  const titleLines = splitCanvasLines(ctx, dream.title, contentW);
+
+  ctx.font = 'italic 30px "Cormorant Garamond", Georgia, serif';
+  const summaryLines = splitCanvasLines(ctx, dream.summary, contentW);
+
+  ctx.font = '400 25px "Plus Jakarta Sans", sans-serif';
+  const readingParagraphs = dream.jungianReading
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => splitCanvasLines(ctx, p, contentW));
+
+  const symbolBlocks = (dream.symbols || []).map((sym) => {
+    ctx.font = '600 23px "Plus Jakarta Sans", sans-serif';
+    const nameLines = splitCanvasLines(ctx, sym.symbol, contentW);
+    ctx.font = '400 22px "Plus Jakarta Sans", sans-serif';
+    const meaningLines = splitCanvasLines(ctx, sym.meaning, contentW);
+    return { nameLines, meaningLines };
+  });
+
+  ctx.font = '400 22px "Plus Jakarta Sans", sans-serif';
+  const themeLines =
+    dream.themes && dream.themes.length > 0
+      ? splitCanvasLines(ctx, dream.themes.join('   ·   '), contentW)
+      : [];
+
+  ctx.font = 'italic 30px "Cormorant Garamond", Georgia, serif';
+  const questionLines = dream.reflectionQuestion
+    ? splitCanvasLines(ctx, `“${dream.reflectionQuestion}”`, contentW)
+    : [];
+
+  // Calculate exact required vertical height
+  let measureY = 472;
+  measureY += metaLines.length * 32 + 28;
+  measureY += titleLines.length * 68 + 18;
+  measureY += 50; // divider + gap
+
+  if (summaryLines.length > 0) {
+    measureY += 36 + summaryLines.length * 42 + 32;
+  }
+
+  if (readingParagraphs.length > 0) {
+    measureY += 36;
+    for (const paraLines of readingParagraphs) {
+      measureY += paraLines.length * 38 + 20;
+    }
+    measureY += 16;
+  }
+
+  if (symbolBlocks.length > 0) {
+    measureY += 38;
+    for (const block of symbolBlocks) {
+      measureY += block.nameLines.length * 32 + block.meaningLines.length * 33 + 18;
+    }
+    measureY += 16;
+  }
+
+  if (themeLines.length > 0) {
+    measureY += 36 + themeLines.length * 34 + 26;
+  }
+
+  if (questionLines.length > 0) {
+    measureY += 36 + questionLines.length * 42 + 34;
+  }
+
+  const height = Math.min(12000, Math.max(1680, Math.ceil(measureY + 128)));
+  canvas.width = width;
+  canvas.height = height;
+
+  // Pass 2: Render full nocturnal editorial card
   ctx.fillStyle = '#090B12';
   ctx.fillRect(0, 0, width, height);
 
   const plate = getDreamPlate(dream.visualMotif);
   const img = await loadImage(plate.src);
-  const artHeight = 560;
   if (img) {
     const scale = Math.max(width / img.width, artHeight / img.height);
     const drawW = img.width * scale;
@@ -211,9 +313,9 @@ export async function exportDreamToJpg(dream: DreamEntry): Promise<'android' | '
     ctx.fillRect(0, 0, width, artHeight);
   }
 
-  const scrim = ctx.createLinearGradient(0, 120, 0, artHeight);
-  scrim.addColorStop(0, 'rgba(9, 11, 18, 0.12)');
-  scrim.addColorStop(0.65, 'rgba(9, 11, 18, 0.72)');
+  const scrim = ctx.createLinearGradient(0, 110, 0, artHeight);
+  scrim.addColorStop(0, 'rgba(9, 11, 18, 0.14)');
+  scrim.addColorStop(0.65, 'rgba(9, 11, 18, 0.76)');
   scrim.addColorStop(1, 'rgba(9, 11, 18, 1)');
   ctx.fillStyle = scrim;
   ctx.fillRect(0, 0, width, artHeight);
@@ -222,81 +324,104 @@ export async function exportDreamToJpg(dream: DreamEntry): Promise<'android' | '
   ctx.lineWidth = 1.5;
   ctx.strokeRect(48, 48, width - 96, height - 96);
 
-  const marginX = 96;
-  const contentW = width - marginX * 2;
-
   ctx.fillStyle = '#D4AF6A';
   ctx.font = '500 20px "IBM Plex Mono", monospace';
   ctx.fillText('DREAMS BY RAY D  ·  IL LINGUAGGIO DEI SOGNI', marginX, 104);
 
+  let cursorY = 472;
   ctx.fillStyle = '#B8BFCE';
   ctx.font = '400 22px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(
-    `${dream.archetype}  ·  ${dream.emotionalTone}  ·  ${formatItalianDate(dream.createdAt)}`,
-    marginX,
-    510
-  );
+  cursorY = drawLines(ctx, metaLines, marginX, cursorY, 32) + 28;
 
   ctx.fillStyle = '#F2EFE9';
-  ctx.font = '500 62px "Cormorant Garamond", Georgia, serif';
-  let cursorY = wrapCanvasText(ctx, dream.title, marginX, 588, contentW, 70, 2);
+  ctx.font = '500 58px "Cormorant Garamond", Georgia, serif';
+  cursorY = drawLines(ctx, titleLines, marginX, cursorY, 68) + 12;
 
-  cursorY += 16;
   ctx.strokeStyle = 'rgba(242, 239, 233, 0.14)';
   ctx.beginPath();
   ctx.moveTo(marginX, cursorY);
   ctx.lineTo(width - marginX, cursorY);
   ctx.stroke();
-  cursorY += 48;
+  cursorY += 46;
 
-  ctx.fillStyle = '#D4AF6A';
-  ctx.font = '500 18px "IBM Plex Mono", monospace';
-  ctx.fillText('SINTESI ONIRICA', marginX, cursorY);
-  cursorY += 36;
+  if (summaryLines.length > 0) {
+    ctx.fillStyle = '#D4AF6A';
+    ctx.font = '500 18px "IBM Plex Mono", monospace';
+    ctx.fillText('SINTESI ONIRICA', marginX, cursorY);
+    cursorY += 36;
 
-  ctx.fillStyle = '#E6E1D8';
-  ctx.font = 'italic 30px "Cormorant Garamond", Georgia, serif';
-  cursorY = wrapCanvasText(ctx, dream.summary, marginX, cursorY, contentW, 42, 4);
+    ctx.fillStyle = '#E6E1D8';
+    ctx.font = 'italic 30px "Cormorant Garamond", Georgia, serif';
+    cursorY = drawLines(ctx, summaryLines, marginX, cursorY, 42) + 28;
+  }
 
-  cursorY += 28;
-  ctx.fillStyle = '#D4AF6A';
-  ctx.font = '500 18px "IBM Plex Mono", monospace';
-  ctx.fillText('LETTURA JUNGHIANA', marginX, cursorY);
-  cursorY += 36;
+  if (readingParagraphs.length > 0) {
+    ctx.fillStyle = '#D4AF6A';
+    ctx.font = '500 18px "IBM Plex Mono", monospace';
+    ctx.fillText('LETTURA JUNGHIANA', marginX, cursorY);
+    cursorY += 36;
 
-  ctx.fillStyle = '#C7CCD9';
-  ctx.font = '400 24px "Plus Jakarta Sans", sans-serif';
-  cursorY = wrapCanvasText(ctx, dream.jungianReading.replace(/\n+/g, ' '), marginX, cursorY, contentW, 38, 8);
+    ctx.fillStyle = '#D4D8E3';
+    ctx.font = '400 25px "Plus Jakarta Sans", sans-serif';
+    for (const paraLines of readingParagraphs) {
+      cursorY = drawLines(ctx, paraLines, marginX, cursorY, 38) + 20;
+    }
+    cursorY += 12;
+  }
 
-  if (dream.symbols.length > 0 && cursorY < 1340) {
-    cursorY += 28;
+  if (symbolBlocks.length > 0) {
     ctx.fillStyle = '#D4AF6A';
     ctx.font = '500 18px "IBM Plex Mono", monospace';
     ctx.fillText('SIMBOLI CHIAVE', marginX, cursorY);
     cursorY += 36;
 
-    ctx.fillStyle = '#F2EFE9';
-    ctx.font = '400 22px "Plus Jakarta Sans", sans-serif';
-    const symbolsJoined = dream.symbols.map((s) => s.symbol).join('   ·   ');
-    cursorY = wrapCanvasText(ctx, symbolsJoined, marginX, cursorY, contentW, 34, 2);
+    for (const block of symbolBlocks) {
+      ctx.fillStyle = '#F2EFE9';
+      ctx.font = '600 23px "Plus Jakarta Sans", sans-serif';
+      cursorY = drawLines(ctx, block.nameLines, marginX, cursorY, 32);
+
+      ctx.fillStyle = '#B2BACB';
+      ctx.font = '400 22px "Plus Jakarta Sans", sans-serif';
+      cursorY = drawLines(ctx, block.meaningLines, marginX, cursorY, 33) + 18;
+    }
+    cursorY += 10;
   }
 
-  const quoteY = Math.max(cursorY + 34, 1410);
-  ctx.strokeStyle = 'rgba(212, 175, 106, 0.35)';
-  ctx.beginPath();
-  ctx.moveTo(marginX, quoteY - 26);
-  ctx.lineTo(width - marginX, quoteY - 26);
-  ctx.stroke();
+  if (themeLines.length > 0) {
+    ctx.fillStyle = '#D4AF6A';
+    ctx.font = '500 18px "IBM Plex Mono", monospace';
+    ctx.fillText('TEMI RICORRENTI', marginX, cursorY);
+    cursorY += 36;
 
-  ctx.fillStyle = '#F2EFE9';
-  ctx.font = 'italic 28px "Cormorant Garamond", Georgia, serif';
-  wrapCanvasText(ctx, `“${dream.reflectionQuestion}”`, marginX, quoteY + 14, contentW, 38, 3);
+    ctx.fillStyle = '#C7CCD9';
+    ctx.font = '400 22px "Plus Jakarta Sans", sans-serif';
+    cursorY = drawLines(ctx, themeLines, marginX, cursorY, 34) + 24;
+  }
+
+  if (questionLines.length > 0) {
+    ctx.strokeStyle = 'rgba(212, 175, 106, 0.38)';
+    ctx.beginPath();
+    ctx.moveTo(marginX, cursorY);
+    ctx.lineTo(width - marginX, cursorY);
+    ctx.stroke();
+    cursorY += 44;
+
+    ctx.fillStyle = '#F2EFE9';
+    ctx.font = 'italic 30px "Cormorant Garamond", Georgia, serif';
+    cursorY = drawLines(ctx, questionLines, marginX, cursorY, 42) + 14;
+
+    ctx.strokeStyle = 'rgba(212, 175, 106, 0.38)';
+    ctx.beginPath();
+    ctx.moveTo(marginX, cursorY);
+    ctx.lineTo(width - marginX, cursorY);
+    ctx.stroke();
+  }
 
   ctx.fillStyle = '#7E879D';
   ctx.font = '400 18px "IBM Plex Mono", monospace';
   ctx.fillText('Dreams by Ray D — Archivio Onirico Personale', marginX, height - 76);
 
-  const blob = await canvasToJpegBlob(canvas, 0.93);
+  const blob = await canvasToJpegBlob(canvas, 0.92);
   return saveBlobFile(blob, `dreams-by-ray-d-${slugifyTitle(dream.title)}.jpg`, 'image/jpeg');
 }
 
